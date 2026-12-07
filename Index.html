@@ -1,0 +1,2711 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>C2-TANK V1 &amp; Piloto Sci-Fi vs. COLOSSO UNIT-08 • 7.0cm WebXR (Quest 3S)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background-color: #16181e;
+      font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #f8fafc;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
+
+    /* HUD Superior Glassmorphism */
+    #hud-top {
+      position: fixed; top: 12px; left: 12px; z-index: 10;
+      background: linear-gradient(135deg, rgba(16, 19, 26, 0.92), rgba(28, 32, 42, 0.86));
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      border-radius: 14px; padding: 10px 14px; max-width: 660px; pointer-events: auto;
+    }
+    .hud-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; flex-wrap: wrap; }
+    .hud-title { font-size: 12.5px; font-weight: 800; letter-spacing: 0.6px; color: #fbbf24; text-transform: uppercase; }
+    .status-pill {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+      background: rgba(34, 211, 238, 0.16); color: #a5f3fc; border: 1px solid rgba(34, 211, 238, 0.50);
+    }
+    .status-pill.mech {
+      background: rgba(245, 158, 11, 0.22); color: #fde68a; border-color: rgba(251, 191, 36, 0.65);
+    }
+    .hud-sub { font-size: 10.5px; color: #cbd5e1; margin-bottom: 7px; line-height: 1.38; }
+    .hud-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    button.tac-btn {
+      appearance: none; border: 1px solid rgba(148, 163, 184, 0.34);
+      background: linear-gradient(180deg, #262b38, #151822);
+      color: #e2e8f0; font-size: 11px; font-weight: 700; padding: 6px 10px;
+      border-radius: 9px; cursor: pointer; transition: all 0.14s ease;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    button.tac-btn:hover { border-color: #38bdf8; color: #ffffff; transform: translateY(-1px); }
+    button.tac-btn:active { transform: translateY(0) scale(0.97); }
+    button.tac-btn.ar-primary { background: linear-gradient(135deg, #0284c7, #059669); border-color: #7dd3fc; color: #fff; }
+    button.tac-btn.active { background: linear-gradient(135deg, #0284c7, #1d4ed8); border-color: #7dd3fc; color: #fff; }
+    button.tac-btn.fire-btn { border-color: rgba(245, 158, 11, 0.65); color: #fde68a; }
+    button.tac-btn.drop-btn { background: linear-gradient(135deg, #b45309, #9a3412); border-color: #fdba74; color: #fff; }
+    button.tac-btn.boss-btn { background: linear-gradient(135deg, #7f1d1d, #991b1b); border-color: #fca5a5; color: #fee2e2; }
+
+    .hp-grid {
+      margin-top: 7px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .hp-item {
+      display: flex; flex-direction: column; gap: 3px; font-size: 10px; font-weight: 800;
+    }
+    .hp-head { display: flex; justify-content: space-between; align-items: center; }
+    .hp-track {
+      height: 6px; border-radius: 999px; background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35); overflow: hidden;
+    }
+    .hp-fill { height: 100%; width: 100%; transition: width 0.14s ease; }
+    #boss-hp-fill { background: linear-gradient(90deg, #ef4444, #f97316, #fbbf24); }
+    #tank-hp-fill { background: linear-gradient(90deg, #0284c7, #38bdf8, #7dd3fc); }
+    #pilot-hp-fill { background: linear-gradient(90deg, #059669, #34d399, #6ee7b7); }
+
+    #toast {
+      position: fixed; top: 14px; right: 14px; z-index: 12;
+      background: rgba(15, 20, 32, 0.94); border: 1px solid rgba(56, 189, 248, 0.72);
+      color: #e0f2fe; padding: 8px 14px; border-radius: 10px;
+      font-size: 11.5px; font-weight: 700; opacity: 0; transform: translateY(-6px);
+      transition: opacity 0.2s ease, transform 0.2s ease; pointer-events: none; max-width: 370px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    #toast.visible { opacity: 1; transform: translateY(0); }
+
+    #context-prompt {
+      position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%); z-index: 11;
+      background: rgba(14, 165, 233, 0.26); border: 1px solid rgba(56, 189, 248, 0.88);
+      color: #e0f2fe; padding: 6px 14px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 800; pointer-events: none;
+      opacity: 0; transition: opacity 0.2s ease; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+    #context-prompt.visible { opacity: 1; }
+
+    #bottom-bar {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 10;
+      background: rgba(16, 19, 26, 0.90); backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 14px;
+      padding: 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      max-width: 97vw; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+    .bar-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+
+    @media (max-width: 720px) {
+      #hud-top { max-width: calc(100vw - 24px); padding: 8px 10px; }
+      button.tac-btn { font-size: 10px; padding: 5px 8px; }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="toast">C2-TANK V1, Piloto e Colosso UNIT-08 prontos!</div>
+  <div id="context-prompt">🧗 Perto do Mech — Aperte [E] para escalar!</div>
+
+  <!-- HUD Superior -->
+  <div id="hud-top">
+    <div class="hud-header">
+      <span class="hud-title">C2-TANK V1 &amp; Piloto vs. COLOSSO UNIT-08 • 7.0cm XR</span>
+      <span id="status-pill" class="status-pill">🪖 PILOTO • AMARELA</span>
+    </div>
+    <div class="hud-sub">
+      <b>Escalada &amp; Invasão:</b> Aproxime o Piloto do <b>C2-TANK</b> ou do <b>Colosso 08</b> + <b>E</b> para <b>ESCALAR</b> e controlar! • <b>WASD</b> mover • <b>Shift</b> corrida pesada • <b>Espaço</b> pulo • <b>T</b> Titanfall Drop • <b>F</b> atirar • <b>Q/E</b> torre 360°
+    </div>
+    <div class="hud-row">
+      <button id="btn-xr" class="tac-btn ar-primary">🥽 AR (Quest 3S)</button>
+      <button id="btn-drop" class="tac-btn drop-btn">☄️ Titanfall Drop (T)</button>
+      <button id="btn-boss-ai" class="tac-btn boss-btn active">🥚 IA Colosso 08: Combate</button>
+      <button id="btn-ctrl-pilot" class="tac-btn active">🪖 Piloto</button>
+      <button id="btn-ctrl-mech" class="tac-btn">🕷️ C2-TANK</button>
+      <button id="btn-embark" class="tac-btn fire-btn">🧗 Escalar Mech (E)</button>
+      <button id="btn-cabin" class="tac-btn">🔓 Cabine (O)</button>
+      <button id="btn-reset" class="tac-btn">🔄 Respawn (X)</button>
+    </div>
+    <div class="hp-grid">
+      <div class="hp-item" style="color:#fca5a5;">
+        <div class="hp-head"><span>🥚 UNIT-08</span><span id="boss-hp-text">100%</span></div>
+        <div class="hp-track"><div id="boss-hp-fill" class="hp-fill"></div></div>
+      </div>
+      <div class="hp-item" style="color:#7dd3fc;">
+        <div class="hp-head"><span>🕷️ C2-TANK</span><span id="tank-hp-text">100%</span></div>
+        <div class="hp-track"><div id="tank-hp-fill" class="hp-fill"></div></div>
+      </div>
+      <div class="hp-item" style="color:#6ee7b7;">
+        <div class="hp-head"><span>🪖 PILOTO</span><span id="pilot-hp-text">100%</span></div>
+        <div class="hp-track"><div id="pilot-hp-fill" class="hp-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra Inferior -->
+  <div id="bottom-bar">
+    <div class="bar-row">
+      <button id="btn-gatling" class="tac-btn fire-btn">🔫 Gatling (1)</button>
+      <button id="btn-missiles" class="tac-btn fire-btn">🚀 12x Mísseis (2)</button>
+      <button id="btn-smoke" class="tac-btn fire-btn">💨 Fumaça (3)</button>
+      <button id="btn-jump" class="tac-btn">⬆️ Pulo (Espaço)</button>
+      <button id="btn-siege" class="tac-btn">🛡️ Cerco (C)</button>
+      <button id="btn-turret-l" class="tac-btn fire-btn">⟲ Torre</button>
+      <button id="btn-turret-r" class="tac-btn fire-btn">⟳ Torre</button>
+    </div>
+    <div class="bar-row">
+      <button id="btn-variant" class="tac-btn">🎨 Armadura (V)</button>
+      <button id="btn-helmet" class="tac-btn active">🪖 Capacete (H)</button>
+      <button id="btn-knife" class="tac-btn">🔪 Faca (Q)</button>
+      <button id="cam-hero" class="tac-btn active">🎥 Geral</button>
+      <button id="cam-boss" class="tac-btn">🥚 Colosso 08</button>
+      <button id="cam-window" class="tac-btn">🪟 Vigia Cockpit</button>
+      <button id="cam-pilot" class="tac-btn">🪖 Piloto</button>
+      <button id="cam-free" class="tac-btn">🔄 Livre</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // =========================================================================
+    // 1. CONSTANTES DE ESCALA REAL (7.0 CM / HUMANO), ÁREA 10m²+ & QUEST 3S
+    // =========================================================================
+    // 1 unidade virtual = 1.0 metro real => em AR: 0.04m/u
+    // Piloto: 1.75m -> 7.0cm AR | C2-TANK: ~7.8m -> 31cm AR | UNIT-08: ~15.5m -> 62cm AR!
+    const AR_WORLD_SCALE = 0.070 / 1.75; // 0.04
+    const HUMAN_SCALE = 1.75;
+    const DISABLE_LEFT_THUMBSTICK = true; // Analógico esquerdo bloqueado (drift físico)
+    const ARENA_LIMIT = 260.0;            // Área livre de > 10m x 10m físicos em AR!
+
+    const _vA = new THREE.Vector3();
+    const _vB = new THREE.Vector3();
+    const _vC = new THREE.Vector3();
+    const _vD = new THREE.Vector3();
+    const _vCamFwd = new THREE.Vector3();
+    const _vCamRight = new THREE.Vector3();
+    const _vMoveDir = new THREE.Vector3();
+    const _qA = new THREE.Quaternion();
+    const _vUp = new THREE.Vector3(0, 1, 0);
+
+    // Referências HUD
+    const container = document.getElementById('canvas-container');
+    const toastEl = document.getElementById('toast');
+    const contextPrompt = document.getElementById('context-prompt');
+    const statusPill = document.getElementById('status-pill');
+
+    const btnXr = document.getElementById('btn-xr');
+    const btnDrop = document.getElementById('btn-drop');
+    const btnBossAi = document.getElementById('btn-boss-ai');
+    const bossHpFill = document.getElementById('boss-hp-fill');
+    const bossHpText = document.getElementById('boss-hp-text');
+    const tankHpFill = document.getElementById('tank-hp-fill');
+    const tankHpText = document.getElementById('tank-hp-text');
+    const pilotHpFill = document.getElementById('pilot-hp-fill');
+    const pilotHpText = document.getElementById('pilot-hp-text');
+    const btnCtrlPilot = document.getElementById('btn-ctrl-pilot');
+    const btnCtrlMech = document.getElementById('btn-ctrl-mech');
+    const btnEmbark = document.getElementById('btn-embark');
+    const btnCabin = document.getElementById('btn-cabin');
+    const btnReset = document.getElementById('btn-reset');
+    const btnGatling = document.getElementById('btn-gatling');
+    const btnMissiles = document.getElementById('btn-missiles');
+    const btnSmoke = document.getElementById('btn-smoke');
+    const btnJump = document.getElementById('btn-jump');
+    const btnSiege = document.getElementById('btn-siege');
+    const btnTurretL = document.getElementById('btn-turret-l');
+    const btnTurretR = document.getElementById('btn-turret-r');
+    const btnVariant = document.getElementById('btn-variant');
+    const btnHelmet = document.getElementById('btn-helmet');
+    const btnKnife = document.getElementById('btn-knife');
+    const camHeroBtn = document.getElementById('cam-hero');
+    const camBossBtn = document.getElementById('cam-boss');
+    const camWindowBtn = document.getElementById('cam-window');
+    const camPilotBtn = document.getElementById('cam-pilot');
+    const camFreeBtn = document.getElementById('cam-free');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2700);
+    }
+
+    // =========================================================================
+    // 2. ÁUDIO PROCEDURAL (TITANFALL, ESCALADA, DANO ESTRUTURAL & COLOSSO 08)
+    // =========================================================================
+    let audioCtx = null;
+    let noiseBuffer = null;
+    let engineOsc = null;
+    let engineGain = null;
+
+    function ensureAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          const len = audioCtx.sampleRate * 1.5;
+          noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const d = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+          engineOsc = audioCtx.createOscillator();
+          const flt = audioCtx.createBiquadFilter();
+          engineGain = audioCtx.createGain();
+          engineOsc.type = 'sawtooth'; engineOsc.frequency.value = 40;
+          flt.type = 'lowpass'; flt.frequency.value = 115;
+          engineGain.gain.value = 0.0;
+          engineOsc.connect(flt).connect(engineGain).connect(audioCtx.destination);
+          engineOsc.start();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      } catch (_) {}
+    }
+
+    function updateReactorAudio(speedRatio, active) {
+      if (!audioCtx || !engineGain || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      if (!active) { engineGain.gain.setTargetAtTime(0, now, 0.12); return; }
+      engineOsc.frequency.setTargetAtTime(40 + speedRatio * 34, now, 0.08);
+      engineGain.gain.setTargetAtTime(0.022 + speedRatio * 0.032, now, 0.10);
+    }
+
+    function playTitanImpactSound(massive = false) {
+      ensureAudio();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(massive ? 92 : 76, t);
+      osc.frequency.exponentialRampToValueAtTime(18, t + (massive ? 0.65 : 0.28));
+      g.gain.setValueAtTime(massive ? 0.42 : 0.24, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (massive ? 0.72 : 0.32));
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.75);
+      if (noiseBuffer) {
+        const n = audioCtx.createBufferSource(); n.buffer = noiseBuffer;
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.setValueAtTime(massive ? 680 : 420, t);
+        const ng = audioCtx.createGain();
+        ng.gain.setValueAtTime(massive ? 0.34 : 0.18, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + (massive ? 0.62 : 0.24));
+        n.connect(lp).connect(ng).connect(audioCtx.destination);
+        n.start(t); n.stop(t + 0.65);
+      }
+    }
+
+    function playThrusterBurst(dur = 0.45) {
+      ensureAudio();
+      if (!audioCtx || audioCtx.state !== 'running' || !noiseBuffer) return;
+      const t = audioCtx.currentTime;
+      const n = audioCtx.createBufferSource(); n.buffer = noiseBuffer;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.setValueAtTime(480, t); bp.frequency.exponentialRampToValueAtTime(1400, t + dur);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.05); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      n.connect(bp).connect(g).connect(audioCtx.destination);
+      n.start(t); n.stop(t + dur + 0.04);
+    }
+
+    function playGatlingShot() {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(185, t); osc.frequency.exponentialRampToValueAtTime(48, t + 0.06);
+      g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.068);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.072);
+    }
+
+    function playMissileLaunch() {
+      if (!audioCtx || audioCtx.state !== 'running' || !noiseBuffer) return;
+      const t = audioCtx.currentTime;
+      const n = audioCtx.createBufferSource(); n.buffer = noiseBuffer;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.setValueAtTime(1800, t); bp.frequency.exponentialRampToValueAtTime(460, t + 0.30);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      n.connect(bp).connect(g).connect(audioCtx.destination);
+      n.start(t); n.stop(t + 0.34);
+    }
+
+    function playBladeSlash(comboIdx = 0) {
+      ensureAudio();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(840 + comboIdx * 190, t);
+      osc.frequency.exponentialRampToValueAtTime(220, t + 0.14);
+      g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.16);
+    }
+
+    function playHydraulicCabin(open = true) {
+      ensureAudio();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(open ? 95 : 190, t);
+      osc.frequency.exponentialRampToValueAtTime(open ? 220 : 72, t + 0.42);
+      const flt = audioCtx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 340;
+      g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      osc.connect(flt).connect(g).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.48);
+    }
+
+    function playPilotStep(sprint = false) {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(sprint ? 128 : 96, t); osc.frequency.exponentialRampToValueAtTime(38, t + 0.055);
+      g.gain.setValueAtTime(sprint ? 0.042 : 0.025, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.065);
+    }
+
+    function playColossusStep() {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(52, t); osc.frequency.exponentialRampToValueAtTime(16, t + 0.34);
+      g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.40);
+    }
+
+    function playColossusSteam() {
+      if (!audioCtx || audioCtx.state !== 'running' || !noiseBuffer) return;
+      const t = audioCtx.currentTime;
+      const n = audioCtx.createBufferSource(); n.buffer = noiseBuffer;
+      const hp = audioCtx.createBiquadFilter();
+      hp.type = 'highpass'; hp.frequency.setValueAtTime(1400, t);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.11, t + 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+      n.connect(hp).connect(g).connect(audioCtx.destination);
+      n.start(t); n.stop(t + 0.58);
+    }
+
+    function playColossusCannon() {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(160, t); osc.frequency.exponentialRampToValueAtTime(34, t + 0.36);
+      g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.40);
+    }
+
+    function playClimbGripSound(heavy = false) {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(heavy ? 240 : 420, t);
+      osc.frequency.exponentialRampToValueAtTime(heavy ? 88 : 165, t + 0.085);
+      g.gain.setValueAtTime(heavy ? 0.11 : 0.075, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.10);
+    }
+
+    function playStructuralDamageSound() {
+      ensureAudio();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(195, t); osc.frequency.exponentialRampToValueAtTime(32, t + 0.34);
+      g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.40);
+      if (noiseBuffer) {
+        const n = audioCtx.createBufferSource(); n.buffer = noiseBuffer;
+        const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(860, t);
+        const ng = audioCtx.createGain(); ng.gain.setValueAtTime(0.22, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        n.connect(bp).connect(ng).connect(audioCtx.destination);
+        n.start(t); n.stop(t + 0.30);
+      }
+    }
+
+    // =========================================================================
+    // 3. CENA, ILUMINAÇÃO CRISTALINA (ZERO NÉVOA EM AR) & RENDERER WEBXR
+    // =========================================================================
+    const scene = new THREE.Scene();
+    const darkBg = new THREE.Color(0x1b1e26);
+    scene.background = darkBg;
+    scene.fog = null;
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.01, 420);
+    camera.position.set(11.5, 7.6, 15.8);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.xr.enabled = true;
+    if (renderer.xr.setFoveation) renderer.xr.setFoveation(1.0);
+    container.appendChild(renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.72;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.target.set(-2.2, 3.2, -3.5);
+    controls.minDistance = 1.6;
+    controls.maxDistance = 68;
+    controls.maxPolarAngle = Math.PI * 0.492;
+
+    const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x262b34, 0.94);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff6e5, 2.40);
+    keyLight.position.set(14, 24, 16);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 0.5; keyLight.shadow.camera.far = 90;
+    const sd = 26;
+    keyLight.shadow.camera.left = -sd; keyLight.shadow.camera.right = sd;
+    keyLight.shadow.camera.top = sd; keyLight.shadow.camera.bottom = -sd;
+    keyLight.shadow.bias = -0.0004; keyLight.shadow.radius = 2.2;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.90);
+    rimLight.position.set(-14, 12, -12);
+    scene.add(rimLight);
+
+    const worldRoot = new THREE.Group();
+    scene.add(worldRoot);
+
+    const studioGroup = new THREE.Group();
+    const studioFloor = new THREE.Mesh(
+      new THREE.CircleGeometry(140, 64),
+      new THREE.MeshStandardMaterial({ color: 0x262b34, roughness: 0.88, metalness: 0.12 })
+    );
+    studioFloor.rotation.x = -Math.PI * 0.5;
+    studioFloor.receiveShadow = true;
+    studioGroup.add(studioFloor);
+
+    const studioGrid = new THREE.GridHelper(160, 80, 0x9a8d74, 0x353b48);
+    studioGrid.position.y = 0.008;
+    studioGrid.material.opacity = 0.28;
+    studioGrid.material.transparent = true;
+    studioGroup.add(studioGrid);
+    worldRoot.add(studioGroup);
+
+    // Plano de sombra gigante para caminhar livremente por mais de 10m x 10m físicos em AR!
+    const arShadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(520, 520),
+      new THREE.ShadowMaterial({ opacity: 0.36 })
+    );
+    arShadowPlane.rotation.x = -Math.PI * 0.5;
+    arShadowPlane.receiveShadow = true;
+    arShadowPlane.visible = false;
+    worldRoot.add(arShadowPlane);
+
+    const xrState = { isAR: false };
+
+    // =========================================================================
+    // 4. TEXTURAS PROCEDURAIS & MATERIAIS (ZERO FACES NEGATIVAS: DoubleSide)
+    // =========================================================================
+    function createDesertArmorTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#b4a88e'; ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 3600; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,252,240,0.035)' : 'rgba(40,34,24,0.05)';
+        ctx.fillRect((i * 83) % 512, (i * 149) % 512, 3, 3);
+      }
+      ctx.strokeStyle = 'rgba(30, 28, 24, 0.42)'; ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, 496, 496);
+      ctx.beginPath(); ctx.moveTo(8, 175); ctx.lineTo(504, 175); ctx.moveTo(8, 345); ctx.lineTo(504, 345); ctx.stroke();
+      ctx.fillStyle = 'rgba(38, 35, 30, 0.55)'; ctx.font = '700 22px monospace'; ctx.fillText('C2-TANK // V1', 28, 466);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createRadarGrillTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#9a8f7a'; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#36332c'; ctx.lineWidth = 4;
+      for (let i = 0; i < 256; i += 14) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createChevronTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.strokeStyle = 'rgba(245, 243, 236, 0.90)'; ctx.lineWidth = 28; ctx.lineCap = 'square';
+      ctx.beginPath(); ctx.moveTo(42, 64); ctx.lineTo(128, 190); ctx.lineTo(214, 64); ctx.stroke();
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // Textura do Casco Ovoidal Desértico Desgastado do UNIT-08 com ferrugem e estêncil "08"
+    function createUnit08ShellTexture() {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#d7c39c'; ctx.fillRect(0, 0, 1024, 512);
+
+      for (let i = 0; i < 6000; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,250,235,0.04)' : 'rgba(65,52,36,0.06)';
+        ctx.fillRect((i * 127) % 1024, (i * 211) % 512, 4, 4);
+      }
+      // Linhas de painéis rebitados
+      ctx.strokeStyle = 'rgba(42, 36, 28, 0.45)'; ctx.lineWidth = 3;
+      for (let x = 0; x < 1024; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke(); }
+      for (let y = 80; y < 512; y += 110) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke(); }
+
+      // Escorridos de ferrugem industrial
+      for (let r = 0; r < 55; r++) {
+        const rx = (r * 97) % 1000, ry = 55 + (r * 61) % 360;
+        ctx.fillStyle = 'rgba(154, 72, 32, 0.34)';
+        ctx.fillRect(rx, ry, 8 + (r % 18), 18 + (r % 46));
+      }
+
+      // Estêncil "08" bem legível na frente do casco
+      ctx.fillStyle = 'rgba(54, 52, 46, 0.78)';
+      ctx.font = '900 112px "Segoe UI", monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('08', 256, 175);
+      ctx.fillText('08', 768, 175);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // Textura Procedural Corrugada / Sanfonada de Alta Definição para os Tubos Curvos do UNIT-08!
+    function createCorrugatedPipeTexture(baseHex = '#a8b2bd', grooveHex = '#2c323b', rustAlpha = 0.24) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 512);
+      for (let x = 0; x < 512; x += 24) {
+        const grad = ctx.createLinearGradient(x, 0, x + 24, 0);
+        grad.addColorStop(0.0, grooveHex);
+        grad.addColorStop(0.25, baseHex);
+        grad.addColorStop(0.55, '#eef4f8');
+        grad.addColorStop(0.85, baseHex);
+        grad.addColorStop(1.0, grooveHex);
+        ctx.fillStyle = grad; ctx.fillRect(x, 0, 24, 512);
+      }
+      ctx.strokeStyle = 'rgba(20, 24, 30, 0.55)'; ctx.lineWidth = 4;
+      for (let y = 64; y < 512; y += 128) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
+      for (let i = 0; i < 48; i++) {
+        ctx.fillStyle = `rgba(146, 68, 28, ${rustAlpha})`;
+        ctx.fillRect((i * 89) % 490, (i * 137) % 490, 14 + (i % 24), 8 + (i % 16));
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 1);
+      return tex;
+    }
+
+    const cockpitScreens = [];
+    function createCockpitScreenTexture(mode) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 160;
+      const ctx = c.getContext('2d');
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      cockpitScreens.push({ ctx, tex, mode });
+      return tex;
+    }
+
+    function updateCockpitScreens(time, pilotInside) {
+      for (const s of cockpitScreens) {
+        const { ctx, tex, mode } = s;
+        ctx.fillStyle = '#071d2b'; ctx.fillRect(0, 0, 256, 160);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4; ctx.strokeRect(4, 4, 248, 152);
+        if (mode === 'main') {
+          ctx.strokeStyle = 'rgba(125,211,252,0.7)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(128, 76, 40, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#bae6fd'; ctx.font = 'bold 13px monospace'; ctx.fillText('C2-TANK // TITAN OS', 16, 22);
+          ctx.fillStyle = pilotInside ? '#4ade80' : '#fbbf24';
+          ctx.fillText(pilotInside ? 'PILOT LINK: ONLINE' : 'STANDBY // OPEN HATCH', 16, 146);
+        } else {
+          ctx.fillStyle = '#7dd3fc'; ctx.font = 'bold 12px monospace'; ctx.fillText('THRUSTERS & LEGS', 14, 22);
+          for (let b = 0; b < 5; b++) {
+            const v = 0.45 + Math.sin(time * 3.0 + b) * 0.35;
+            ctx.fillStyle = '#0c4a6e'; ctx.fillRect(16, 36 + b * 22, 220, 12);
+            ctx.fillStyle = '#22d3ee'; ctx.fillRect(16, 36 + b * 22, 220 * v, 12);
+          }
+        }
+        tex.needsUpdate = true;
+      }
+    }
+
+    function flatMat(color, opts = {}) {
+      return new THREE.MeshStandardMaterial({
+        color,
+        roughness: opts.roughness !== undefined ? opts.roughness : 0.60,
+        metalness: opts.metalness !== undefined ? opts.metalness : 0.22,
+        emissive: opts.emissive !== undefined ? opts.emissive : 0x000000,
+        emissiveIntensity: opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0,
+        flatShading: true,
+        side: THREE.DoubleSide
+      });
+    }
+
+    const MAT = {
+      tanPrimary: new THREE.MeshStandardMaterial({ map: createDesertArmorTexture(), roughness: 0.62, metalness: 0.20, flatShading: true, side: THREE.DoubleSide }),
+      tanDark: flatMat(0x8e826b, { roughness: 0.68, metalness: 0.20 }),
+      tanLight: flatMat(0xc7bca2, { roughness: 0.58, metalness: 0.16 }),
+      gunmetal: flatMat(0x32363e, { roughness: 0.44, metalness: 0.72 }),
+      darkFrame: flatMat(0x1f2228, { roughness: 0.54, metalness: 0.62 }),
+      steel: flatMat(0x838c98, { roughness: 0.30, metalness: 0.84 }),
+      chrome: flatMat(0xcbd5e1, { roughness: 0.18, metalness: 0.92 }),
+      radarGrill: new THREE.MeshStandardMaterial({ map: createRadarGrillTexture(), roughness: 0.55, metalness: 0.35, flatShading: true, side: THREE.DoubleSide }),
+      chevronDecal: new THREE.MeshBasicMaterial({ map: createChevronTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+      opticBlue: flatMat(0x38bdf8, { emissive: 0x0ea5e9, emissiveIntensity: 2.6, roughness: 0.12 }),
+      warheadRed: flatMat(0x991b1b, { roughness: 0.48, metalness: 0.32 }),
+      muzzleFlash: flatMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 3.0 }),
+      thrusterBlue: flatMat(0x7dd3fc, { emissive: 0x0ea5e9, emissiveIntensity: 3.2, roughness: 0.10 }),
+      cockpitWall: flatMat(0x202830, { roughness: 0.72, metalness: 0.38 }),
+      cockpitGlass: new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.08, metalness: 0.22, transparent: true, opacity: 0.24, side: THREE.DoubleSide }),
+
+      // PILOTO SCI-FI (ref. 1362.png)
+      armorPrimary: flatMat(0xeaa430, { roughness: 0.44, metalness: 0.22 }),
+      armorChest:   flatMat(0xeaa430, { roughness: 0.46, metalness: 0.20 }),
+      armorAccent:  flatMat(0xd98424, { roughness: 0.48, metalness: 0.22 }),
+      underSuit:    flatMat(0xd4d8de, { roughness: 0.72, metalness: 0.08 }),
+      darkSuit:     flatMat(0x30343d, { roughness: 0.68, metalness: 0.22 }),
+      pouchTan:     flatMat(0x8c704c, { roughness: 0.80, metalness: 0.05 }),
+      pouchStrap:   flatMat(0x4a433b, { roughness: 0.78, metalness: 0.12 }),
+      skin:         flatMat(0xd9a87e, { roughness: 0.58, metalness: 0.04 }),
+      hair:         flatMat(0x4c4034, { roughness: 0.76, metalness: 0.04 }),
+      brow:         flatMat(0x221d18, { roughness: 0.76, metalness: 0.04 }),
+      visorDark:    flatMat(0x1e252e, { roughness: 0.22, metalness: 0.65 }),
+      glowCyan:     flatMat(0x38f2e6, { emissive: 0x22e3d8, emissiveIntensity: 2.3, roughness: 0.15 }),
+      knifeGrip:    flatMat(0xeaa430, { roughness: 0.48, metalness: 0.18 }),
+
+      // COLOSSO UNIT-08
+      u08Shell: new THREE.MeshStandardMaterial({ map: createUnit08ShellTexture(), roughness: 0.56, metalness: 0.24, side: THREE.DoubleSide }),
+      u08Armor:      flatMat(0xcbb893, { roughness: 0.60, metalness: 0.24 }),
+      u08ArmorDark:  flatMat(0x9a8968, { roughness: 0.68, metalness: 0.26 }),
+      u08PipeChrome: new THREE.MeshStandardMaterial({ map: createCorrugatedPipeTexture('#bfc8d4', '#38404a', 0.16), roughness: 0.24, metalness: 0.86, side: THREE.DoubleSide }),
+      u08PipeDark:   new THREE.MeshStandardMaterial({ map: createCorrugatedPipeTexture('#464d58', '#15181d', 0.22), roughness: 0.46, metalness: 0.72, side: THREE.DoubleSide }),
+      u08PipeBronze: new THREE.MeshStandardMaterial({ map: createCorrugatedPipeTexture('#8e7356', '#2e241b', 0.34), roughness: 0.42, metalness: 0.66, side: THREE.DoubleSide }),
+      u08SphereWhite: new THREE.MeshStandardMaterial({ color: 0xf1f0eb, roughness: 0.26, metalness: 0.12 }),
+      u08CableOrange: flatMat(0xf97316, { emissive: 0xea580c, emissiveIntensity: 0.95, roughness: 0.35 }),
+      u08OpticRed:    flatMat(0xfb923c, { emissive: 0xf97316, emissiveIntensity: 2.6, roughness: 0.12 }),
+      u08Plasma:      flatMat(0xffedd5, { emissive: 0xf97316, emissiveIntensity: 3.2, roughness: 0.10 }),
+      u08HatchGlow:   flatMat(0xfbbf24, { emissive: 0xf59e0b, emissiveIntensity: 2.0, roughness: 0.25 })
+    };
+
+    function addPart(parent, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, cast = true) {
+      const g = geo.index ? geo.toNonIndexed() : geo;
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mat);
+      m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+      m.castShadow = cast; m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+
+    function addVoxelCurveArc(parent, radius, segments, startAng, endAng, boxW, boxH, boxD, mat, axis = 'z') {
+      for (let i = 0; i < segments; i++) {
+        const t = (i + 0.5) / segments;
+        const a = startAng + (endAng - startAng) * t;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, boxD), mat);
+        m.castShadow = true; m.receiveShadow = true;
+        if (axis === 'z') {
+          m.position.set(Math.cos(a) * radius, Math.sin(a) * radius, 0);
+          m.rotation.z = a;
+        } else {
+          m.position.set(0, Math.sin(a) * radius, Math.cos(a) * radius);
+          m.rotation.x = -a;
+        }
+        parent.add(m);
+      }
+    }
+
+    // =========================================================================
+    // 5. C2-TANK V1 HEXAPOD (CABINE ENTRÁVEL + VIGIAS REDONDAS + TITANFALL)
+    // =========================================================================
+    function buildC2TankHexapod() {
+      const root = new THREE.Group();
+      root.position.set(0, 0, -1.2);
+      worldRoot.add(root);
+
+      const selRing = new THREE.Mesh(
+        new THREE.RingGeometry(2.6, 2.85, 42).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+      );
+      selRing.position.y = 0.02; selRing.visible = false;
+      root.add(selRing);
+
+      const entryRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.55, 0.72, 28).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+      );
+      entryRing.position.set(0, 0.025, 3.25); entryRing.visible = false;
+      root.add(entryRing);
+
+      const chassis = new THREE.Group();
+      chassis.position.y = 1.62;
+      root.add(chassis);
+
+      const rig = {
+        root, chassis, selRing, entryRing,
+        turretYaw: new THREE.Group(),
+        cabinHatch: new THREE.Group(),
+        pilotSocket: new THREE.Group(),
+        cockpitLight: null,
+        joyLeft: new THREE.Group(),
+        joyRight: new THREE.Group(),
+        gatlingYaw: new THREE.Group(),
+        gatlingBarrels: new THREE.Group(),
+        gatlingMuzzle: new THREE.Object3D(),
+        gatlingFlash: null,
+        thrusterFlames: [],
+        missileMuzzles: [],
+        smokeMuzzles: [],
+        legs: [],
+        // Estado físico & dano estrutural
+        hp: 1000, maxHp: 1000, hitFlashTimer: 0, smokeDamageTimer: 0,
+        speed: 0, vy: 0, grounded: true,
+        isDropping: false, jumpWindup: 0, landCompression: 0, landCompVel: 0,
+        walkPhase: 0, lastStepSign: 1, turretAngle: 0,
+        siegeMode: false, siegeAnim: 0,
+        cabinOpen: false, cabinAnim: 0, autoCloseTimer: 0,
+        gatlingSpin: 0, gatlingBurstLeft: 0, gatlingCooldown: 0,
+        missileQueue: 0, missileTimer: 0
+      };
+
+      // Chassi inferior + 4 Propulsores de Pulo/Titanfall
+      const baseHull = addPart(chassis, new THREE.CylinderGeometry(1.78, 1.56, 0.78, 8), MAT.tanPrimary, 0, 0.12, 0, 0, Math.PI / 8, 0);
+      baseHull.scale.set(1.18, 1.0, 1.08);
+      addPart(chassis, new THREE.BoxGeometry(2.65, 0.56, 2.35), MAT.tanDark, 0, 0.08, 0);
+      addPart(chassis, new THREE.BoxGeometry(1.15, 0.54, 0.42), MAT.tanPrimary, 0, 0.14, 1.48);
+      [-0.85, 0.85].forEach(bx => {
+        addPart(chassis, new THREE.BoxGeometry(0.72, 0.52, 0.36), MAT.tanPrimary, bx, 0.14, 1.38, 0, bx > 0 ? -0.22 : 0.22, 0);
+        addPart(chassis, new THREE.TorusGeometry(0.08, 0.024, 6, 10), MAT.gunmetal, bx * 0.82, 0.10, 1.62);
+      });
+
+      [[-1.05, 0.85], [1.05, 0.85], [-1.05, -0.85], [1.05, -0.85]].forEach(([tx, tz]) => {
+        addPart(chassis, new THREE.CylinderGeometry(0.18, 0.26, 0.26, 8), MAT.darkFrame, tx, -0.32, tz);
+        const flame = addPart(chassis, new THREE.ConeGeometry(0.22, 1.15, 7), MAT.thrusterBlue, tx, -0.92, tz, Math.PI, 0, 0, false);
+        flame.visible = false;
+        rig.thrusterFlames.push(flame);
+      });
+
+      // Gatling Ventral 30mm
+      rig.gatlingYaw.position.set(0, -0.44, 0.76);
+      chassis.add(rig.gatlingYaw);
+      addPart(rig.gatlingYaw, new THREE.CylinderGeometry(0.28, 0.32, 0.28, 10), MAT.darkFrame, 0, 0.12, 0);
+      addPart(rig.gatlingYaw, new THREE.BoxGeometry(0.42, 0.34, 0.68), MAT.gunmetal, 0, -0.10, 0.10);
+      addPart(rig.gatlingYaw, new THREE.CylinderGeometry(0.22, 0.22, 0.26, 10), MAT.darkFrame, 0.34, -0.10, 0.04, 0, 0, Math.PI * 0.5);
+      rig.gatlingBarrels.position.set(0, -0.10, 0.52);
+      rig.gatlingYaw.add(rig.gatlingBarrels);
+      for (let b = 0; b < 6; b++) {
+        const a = (b / 6) * Math.PI * 2;
+        addPart(rig.gatlingBarrels, new THREE.CylinderGeometry(0.026, 0.026, 0.96, 6), MAT.gunmetal, Math.cos(a) * 0.092, Math.sin(a) * 0.092, 0.44, Math.PI * 0.5, 0, 0);
+      }
+      [0.35, 0.82].forEach(cz => addPart(rig.gatlingBarrels, new THREE.CylinderGeometry(0.132, 0.132, 0.08, 10), MAT.darkFrame, 0, 0, cz, Math.PI * 0.5, 0, 0));
+      rig.gatlingMuzzle.position.set(0, 0, 1.02);
+      rig.gatlingBarrels.add(rig.gatlingMuzzle);
+      rig.gatlingFlash = addPart(rig.gatlingBarrels, new THREE.OctahedronGeometry(0.24, 0), MAT.muzzleFlash, 0, 0, 1.05, 0, 0, 0, false);
+      rig.gatlingFlash.visible = false;
+
+      // 6 Pernas Mecânicas Pesadas (Arcos Voxel Curvos + Zero Faces Negativas)
+      const legConfigs = [
+        { id: 'FL', x:  1.46, z:  1.16, tripod: 0 },
+        { id: 'FR', x: -1.46, z:  1.16, tripod: 1 },
+        { id: 'ML', x:  1.70, z:  0.00, tripod: 1 },
+        { id: 'MR', x: -1.70, z:  0.00, tripod: 0 },
+        { id: 'RL', x:  1.44, z: -1.18, tripod: 0 },
+        { id: 'RR', x: -1.44, z: -1.18, tripod: 1 }
+      ];
+
+      legConfigs.forEach(cfg => {
+        const mount = new THREE.Group();
+        mount.position.set(cfg.x, 0.06, cfg.z);
+        mount.rotation.y = Math.atan2(cfg.x, cfg.z) - Math.PI * 0.5;
+        chassis.add(mount);
+
+        const hipYaw = new THREE.Group(); mount.add(hipYaw);
+        const femur = new THREE.Group(); femur.rotation.z = 0.26; hipYaw.add(femur);
+
+        addPart(femur, new THREE.CylinderGeometry(0.42, 0.42, 0.58, 12), MAT.tanDark, 0.12, 0, 0, Math.PI * 0.5, 0, 0);
+        addPart(femur, new THREE.CylinderGeometry(0.28, 0.28, 0.64, 10), MAT.tanPrimary, 0.12, 0, 0, Math.PI * 0.5, 0, 0);
+        const hipArc = new THREE.Group(); hipArc.position.set(0.12, 0, 0);
+        addVoxelCurveArc(hipArc, 0.48, 6, -0.3, Math.PI + 0.3, 0.14, 0.24, 0.62, MAT.darkFrame, 'z');
+        femur.add(hipArc);
+
+        addPart(femur, new THREE.BoxGeometry(0.88, 0.54, 0.56), MAT.tanPrimary, 0.54, 0.06, 0);
+        addPart(femur, new THREE.BoxGeometry(0.76, 0.22, 0.44), MAT.darkFrame, 0.82, 0.44, 0);
+
+        const tibia = new THREE.Group(); tibia.position.set(1.02, 0.04, 0); tibia.rotation.z = -1.20; femur.add(tibia);
+        addPart(tibia, new THREE.CylinderGeometry(0.36, 0.36, 0.60, 12), MAT.gunmetal, 0, 0, 0, Math.PI * 0.5, 0, 0);
+        addPart(tibia, new THREE.CylinderGeometry(0.22, 0.22, 0.66, 10), MAT.steel, 0, 0, 0, Math.PI * 0.5, 0, 0);
+        addVoxelCurveArc(tibia, 0.42, 5, -0.2, Math.PI * 0.85, 0.12, 0.22, 0.64, MAT.tanDark, 'z');
+
+        addPart(tibia, new THREE.BoxGeometry(1.92, 0.52, 0.62), MAT.tanPrimary, 0.96, 0.0, 0);
+        for (let r = 0; r < 5; r++) {
+          const arcLift = Math.sin(((r + 0.5) / 5) * Math.PI) * 0.12;
+          addPart(tibia, new THREE.BoxGeometry(0.28, 0.14, 0.56), r % 2 === 0 ? MAT.tanLight : MAT.tanPrimary, 0.32 + r * 0.33, 0.28 + arcLift, 0, 0, 0, (2 - r) * 0.08);
+        }
+        addPart(tibia, new THREE.CylinderGeometry(0.068, 0.068, 1.48, 8), MAT.chrome, 0.92, -0.32, 0, 0, 0, Math.PI * 0.5);
+
+        const foot = new THREE.Group(); foot.position.set(1.94, 0, 0); foot.rotation.z = 0.94; tibia.add(foot);
+        addPart(foot, new THREE.CylinderGeometry(0.20, 0.20, 0.52, 8), MAT.gunmetal, 0, 0.06, 0, Math.PI * 0.5, 0, 0);
+        addPart(foot, new THREE.BoxGeometry(0.78, 0.22, 0.68), MAT.darkFrame, 0.10, -0.14, 0);
+        addPart(foot, new THREE.BoxGeometry(0.56, 0.16, 0.54), MAT.gunmetal, 0.08, -0.02, 0);
+        addPart(foot, new THREE.BoxGeometry(0.30, 0.10, 0.36), MAT.darkFrame, 0.56, -0.11, 0, 0, 0, 0.55);
+
+        const footTip = new THREE.Object3D(); footTip.position.set(0.12, -0.22, 0); foot.add(footTip);
+        rig.legs.push({ id: cfg.id, tripod: cfg.tripod, hipYaw, femur, tibia, foot, footTip, baseFemurZ: 0.26, baseTibiaZ: -1.20, baseFootZ: 0.94 });
+      });
+
+      // Torre Blindada 360° + Cabine Oca + 2 Vigias Redondas Transparentes
+      rig.turretYaw.position.set(0, 0.56, 0);
+      chassis.add(rig.turretYaw);
+      addPart(rig.turretYaw, new THREE.CylinderGeometry(1.52, 1.62, 0.24, 14), MAT.darkFrame, 0, 0.08, 0);
+
+      // Paredes laterais inclinadas e traseira (deixando o centro oco para o Piloto!)
+      [-1, 1].forEach(side => {
+        addPart(rig.turretYaw, new THREE.BoxGeometry(0.82, 0.96, 2.25), MAT.tanPrimary, side * 1.18, 0.66, -0.06, 0, 0, side * 0.38);
+        addPart(rig.turretYaw, new THREE.BoxGeometry(0.12, 0.92, 1.92), MAT.cockpitWall, side * 0.72, 0.66, -0.06);
+      });
+      addPart(rig.turretYaw, new THREE.BoxGeometry(1.62, 1.05, 0.68), MAT.tanDark, 0, 0.70, -0.98);
+      addPart(rig.turretYaw, new THREE.BoxGeometry(1.48, 0.14, 1.82), MAT.cockpitWall, 0, 0.18, -0.04);
+
+      // Interior do Cockpit (Assento, Joysticks, Telas Ciano & Luz Interna)
+      addPart(rig.turretYaw, new THREE.BoxGeometry(0.62, 0.14, 0.54), MAT.darkFrame, 0, 0.30, -0.14);
+      addPart(rig.turretYaw, new THREE.BoxGeometry(0.58, 0.82, 0.12), MAT.darkFrame, 0, 0.70, -0.38, -0.12, 0, 0);
+      rig.pilotSocket.position.set(0, 0.14, -0.12);
+      rig.turretYaw.add(rig.pilotSocket);
+
+      rig.joyLeft.position.set(0.32, 0.52, 0.18);
+      addPart(rig.joyLeft, new THREE.CylinderGeometry(0.025, 0.032, 0.24, 6), MAT.steel, 0, 0.12, 0);
+      rig.turretYaw.add(rig.joyLeft);
+      rig.joyRight.position.set(-0.32, 0.52, 0.18);
+      addPart(rig.joyRight, new THREE.CylinderGeometry(0.025, 0.032, 0.24, 6), MAT.steel, 0, 0.12, 0);
+      rig.turretYaw.add(rig.joyRight);
+
+      const mkScrMat = tex => new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0x7dd3fc, emissiveIntensity: 1.25, roughness: 0.2 });
+      const scLeft = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.40), mkScrMat(createCockpitScreenTexture('main')));
+      scLeft.position.set(-0.62, 0.88, 0.18); scLeft.rotation.y = Math.PI * 0.42; rig.turretYaw.add(scLeft);
+      const scRight = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.40), mkScrMat(createCockpitScreenTexture('legs')));
+      scRight.position.set(0.62, 0.88, 0.18); scRight.rotation.y = -Math.PI * 0.42; rig.turretYaw.add(scRight);
+
+      rig.cockpitLight = new THREE.PointLight(0x38bdf8, 1.5, 3.0, 1.6);
+      rig.cockpitLight.position.set(0, 1.05, 0.05);
+      rig.turretYaw.add(rig.cockpitLight);
+
+      // Comporta Superior/Frontal Articulada com 2 Vigias Redondas Transparentes!
+      rig.cabinHatch.position.set(0, 1.32, -0.68);
+      rig.turretYaw.add(rig.cabinHatch);
+
+      [-0.58, 0.58].forEach(rx => addPart(rig.cabinHatch, new THREE.BoxGeometry(0.32, 0.16, 1.62), MAT.tanDark, rx, 0.08, 0.68));
+      addPart(rig.cabinHatch, new THREE.BoxGeometry(1.48, 0.16, 0.44), MAT.tanDark, 0, 0.08, 0.10);
+      addPart(rig.cabinHatch, new THREE.BoxGeometry(1.48, 0.16, 0.36), MAT.tanDark, 0, 0.08, 1.38);
+
+      // Vigia Redonda Superior
+      const topPort = new THREE.Group(); topPort.position.set(0, 0.14, 0.78); topPort.rotation.x = Math.PI * 0.5;
+      addVoxelCurveArc(topPort, 0.44, 10, 0, Math.PI * 2, 0.10, 0.16, 0.14, MAT.gunmetal, 'z');
+      topPort.add(new THREE.Mesh(new THREE.CircleGeometry(0.41, 20), MAT.cockpitGlass));
+      rig.cabinHatch.add(topPort);
+
+      // Vigia Redonda Frontal
+      const frontHull = new THREE.Group(); frontHull.position.set(0, -0.44, 1.72); frontHull.rotation.x = -0.32;
+      rig.cabinHatch.add(frontHull);
+      [-0.56, 0.56].forEach(fx => addPart(frontHull, new THREE.BoxGeometry(0.34, 0.92, 0.24), MAT.tanPrimary, fx, 0, 0));
+      addPart(frontHull, new THREE.BoxGeometry(1.46, 0.24, 0.24), MAT.tanPrimary, 0, -0.36, 0);
+      addPart(frontHull, new THREE.BoxGeometry(1.46, 0.22, 0.24), MAT.tanPrimary, 0,  0.38, 0);
+      const frontPort = new THREE.Group(); frontPort.position.set(0, 0.02, 0.08);
+      addVoxelCurveArc(frontPort, 0.38, 10, 0, Math.PI * 2, 0.09, 0.15, 0.16, MAT.darkFrame, 'z');
+      frontPort.add(new THREE.Mesh(new THREE.CircleGeometry(0.35, 20), MAT.cockpitGlass));
+      frontHull.add(frontPort);
+      addPart(frontHull, new THREE.BoxGeometry(0.34, 0.10, 0.12), MAT.opticBlue, 0, -0.38, 0.14, 0, 0, 0, false);
+
+      // Radar circular, lançadores de fumaça e antenas
+      const radarDish = new THREE.Group(); radarDish.position.set(-0.92, 0.78, 1.32); radarDish.rotation.set(-0.18, -0.25, 0);
+      rig.turretYaw.add(radarDish);
+      addPart(radarDish, new THREE.CylinderGeometry(0.36, 0.40, 0.20, 16), MAT.tanDark, 0, 0, 0, Math.PI * 0.5, 0, 0);
+      addPart(radarDish, new THREE.CylinderGeometry(0.30, 0.30, 0.22, 16), MAT.radarGrill, 0, 0, 0.02, Math.PI * 0.5, 0, 0);
+
+      [-1.28, 1.28].forEach(sx => {
+        const smk = new THREE.Group(); smk.position.set(sx, 0.82, 1.24); smk.rotation.set(-0.22, sx > 0 ? 0.18 : -0.18, 0);
+        rig.turretYaw.add(smk);
+        addPart(smk, new THREE.BoxGeometry(0.36, 0.24, 0.28), MAT.darkFrame, 0, 0, 0);
+        const smz = new THREE.Object3D(); smz.position.set(0, 0, 0.28); smk.add(smz);
+        rig.smokeMuzzles.push(smz);
+      });
+
+      addPart(rig.turretYaw, new THREE.CylinderGeometry(0.020, 0.032, 1.65, 6), MAT.darkFrame, -1.04, 2.22, -0.68);
+      addPart(rig.turretYaw, new THREE.CylinderGeometry(0.016, 0.025, 1.15, 6), MAT.darkFrame,  0.64, 1.98, -0.72);
+
+      // 2 Pods Laterais de 6 Mísseis (12 tubos)
+      [-1, 1].forEach(side => {
+        const pod = new THREE.Group(); pod.position.set(side * 2.20, 1.16, 0.08); pod.rotation.set(-0.08, side * 0.06, 0);
+        rig.turretYaw.add(pod);
+        addPart(pod, new THREE.BoxGeometry(0.62, 0.48, 0.85), MAT.gunmetal, -side * 0.42, -0.22, -0.10);
+        addPart(pod, new THREE.BoxGeometry(0.82, 1.02, 1.65), MAT.tanPrimary, 0, 0, -0.12);
+        const pc = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), MAT.chevronDecal);
+        pc.position.set(side * 0.425, 0.02, -0.05); pc.rotation.y = side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5; pc.rotation.z = side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        pod.add(pc);
+        addPart(pod, new THREE.BoxGeometry(0.88, 1.08, 0.24), MAT.darkFrame, 0, 0, 0.72);
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 2; col++) {
+            const mx = col === 0 ? -0.20 : 0.20, my = 0.30 - row * 0.30;
+            addPart(pod, new THREE.CylinderGeometry(0.115, 0.115, 0.12, 10), MAT.gunmetal, mx, my, 0.82, Math.PI * 0.5, 0, 0);
+            addPart(pod, new THREE.ConeGeometry(0.085, 0.16, 8), MAT.warheadRed, mx, my, 0.82, Math.PI * 0.5, 0, 0);
+            const mz = new THREE.Object3D(); mz.position.set(mx, my, 0.96); pod.add(mz);
+            rig.missileMuzzles.push(mz);
+          }
+        }
+      });
+
+      const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.8, 4.6), new THREE.MeshBasicMaterial({ visible: false }));
+      hitMesh.position.y = 1.9; hitMesh.userData.unit = 'MECH';
+      root.add(hitMesh);
+      rig.hitMesh = hitMesh;
+
+      root.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(root);
+      chassis.position.y -= box.min.y;
+      rig.chassisBaseY = chassis.position.y;
+      return rig;
+    }
+
+    const tank = buildC2TankHexapod();
+
+    // =========================================================================
+    // 5B. COLOSSO OPONENTE "UNIT-08" (TUBOS CORRUGADOS, NÓDULOS & ESCOTILHA TOPO)
+    // =========================================================================
+    function addIndustrialPipe(parent, pts, radius, mat, flangeMat = MAT.u08PipeDark, addValves = false) {
+      const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 26, radius, 10, false), mat);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      parent.add(mesh);
+
+      [0.08, 0.28, 0.50, 0.72, 0.92].forEach((t, idx) => {
+        const pt = curve.getPoint(t);
+        const tan = curve.getTangent(t).normalize();
+        const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.18, radius * 0.20, 6, 12), flangeMat);
+        ring.position.copy(pt); ring.quaternion.copy(q); ring.castShadow = true;
+        parent.add(ring);
+
+        if (addValves && (idx === 1 || idx === 3)) {
+          const collar = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.38, radius * 1.38, radius * 1.25, 8), MAT.darkFrame);
+          collar.position.copy(pt);
+          collar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan);
+          collar.castShadow = true;
+          parent.add(collar);
+          const led = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.45, radius * 0.45, radius * 0.45), MAT.u08OpticRed);
+          led.position.copy(pt).add(new THREE.Vector3(0, radius * 1.35, radius * 0.5));
+          parent.add(led);
+        }
+      });
+      return mesh;
+    }
+
+    function buildUnit08Colossus() {
+      const root = new THREE.Group();
+      root.position.set(-7.5, 0, -10.5);
+      root.rotation.y = 0.52;
+      worldRoot.add(root);
+
+      const selRing = new THREE.Mesh(
+        new THREE.RingGeometry(5.6, 6.0, 48).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+      );
+      selRing.position.y = 0.03; selRing.visible = false;
+      root.add(selRing);
+
+      const entryRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.75, 1.02, 32).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+      );
+      entryRing.position.set(2.4, 0.035, 4.4); entryRing.visible = false;
+      root.add(entryRing);
+
+      const rig = {
+        root, selRing, entryRing,
+        bodyPivot: new THREE.Group(),
+        shellGroup: new THREE.Group(),
+        topHatchLid: new THREE.Group(),
+        topHatchEntrySocket: new THREE.Object3D(),
+        headPivot: new THREE.Group(),
+        mouthMuzzle: new THREE.Object3D(),
+        frontArms: [],
+        legs: [],
+        steamVents: [],
+        aiActive: true,
+        hp: 1000, maxHp: 1000, hitFlashTimer: 0,
+        speed: 0, walkPhase: 0, lastStepSign: 1,
+        steamTimer: 2.2, attackCooldown: 4.5, armSweepTimer: 0,
+        topHatchOpen: false, topHatchAnim: 0
+      };
+
+      rig.bodyPivot.position.set(0, 3.6, 0);
+      root.add(rig.bodyPivot);
+
+      // Núcleo mecânico sob o casco
+      addPart(rig.bodyPivot, new THREE.CylinderGeometry(3.4, 2.7, 1.9, 12), MAT.darkFrame, 0, 0.35, 0);
+      addPart(rig.bodyPivot, new THREE.BoxGeometry(5.6, 1.35, 5.4), MAT.gunmetal, 0, 0.15, 0);
+
+      // Casco Ovoidal Desértico Inclinado "08"
+      rig.shellGroup.position.set(0, 5.65, -0.35);
+      rig.shellGroup.rotation.x = -0.18;
+      rig.bodyPivot.add(rig.shellGroup);
+
+      const lathePts = [
+        new THREE.Vector2(0.01, -5.1), new THREE.Vector2(2.60, -4.75), new THREE.Vector2(3.85, -3.55),
+        new THREE.Vector2(4.45, -1.65), new THREE.Vector2(4.55,  0.65), new THREE.Vector2(4.20,  2.75),
+        new THREE.Vector2(3.35,  4.45), new THREE.Vector2(1.95,  5.40), new THREE.Vector2(0.01,  5.72)
+      ];
+      const shellMesh = new THREE.Mesh(new THREE.LatheGeometry(lathePts, 28), MAT.u08Shell);
+      shellMesh.scale.set(0.95, 1.0, 1.06);
+      shellMesh.castShadow = true; shellMesh.receiveShadow = true;
+      rig.shellGroup.add(shellMesh);
+
+      // Escotilha Quadrada Tubular Articulada no Topo (Entrada de Invasão do Piloto!)
+      const topHatch = new THREE.Group();
+      topHatch.position.set(0.25, 5.55, 0.85);
+      topHatch.rotation.x = 0.28;
+      rig.shellGroup.add(topHatch);
+      addPart(topHatch, new THREE.BoxGeometry(1.75, 0.42, 1.55), MAT.u08ArmorDark, 0, 0, 0);
+      addPart(topHatch, new THREE.BoxGeometry(1.36, 0.48, 1.18), MAT.darkFrame, 0, 0.05, 0);
+      addPart(topHatch, new THREE.BoxGeometry(1.16, 0.14, 0.98), MAT.u08HatchGlow, 0, 0.24, 0, 0, 0, 0, false);
+
+      rig.topHatchLid.position.set(0, 0.30, -0.62);
+      topHatch.add(rig.topHatchLid);
+      addPart(rig.topHatchLid, new THREE.BoxGeometry(1.32, 0.12, 1.16), MAT.u08Armor, 0, 0.06, 0.58);
+      addPart(rig.topHatchLid, new THREE.BoxGeometry(0.95, 0.08, 0.12), MAT.u08PipeChrome, 0, 0.14, 1.02);
+
+      rig.topHatchEntrySocket.position.set(0, 0.45, 0.05);
+      topHatch.add(rig.topHatchEntrySocket);
+
+      // Esferas pressurizadas brancas
+      const sph1 = new THREE.Mesh(new THREE.SphereGeometry(0.68, 14, 12), MAT.u08SphereWhite);
+      sph1.position.set(1.25, -0.65, 4.15); sph1.castShadow = true; rig.shellGroup.add(sph1);
+      const sph2 = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 10), MAT.u08SphereWhite);
+      sph2.position.set(-3.75, -1.35, 2.85); sph2.castShadow = true; rig.shellGroup.add(sph2);
+
+      // Rede Rica de Tubos Curvos Corrugados com Flanges e Nódulos de Pressão!
+      addIndustrialPipe(rig.shellGroup, [
+        [-3.4, 0.85, 2.55], [-4.15, -0.45, 2.95], [-4.05, -2.05, 2.75], [-2.95, -3.25, 2.65], [-1.35, -3.95, 2.95]
+      ], 0.46, MAT.u08PipeChrome, MAT.u08PipeDark, true);
+      addIndustrialPipe(rig.shellGroup, [
+        [-1.85, -1.45, 4.15], [-0.45, -1.65, 4.45], [0.25, -2.65, 4.35], [1.35, -3.55, 3.85], [2.45, -3.85, 2.95]
+      ], 0.38, MAT.u08PipeBronze, MAT.u08PipeDark, true);
+      addIndustrialPipe(rig.shellGroup, [
+        [-0.35, -0.15, 4.55], [-0.45, -1.55, 4.55], [-1.15, -2.65, 4.25], [-1.95, -3.85, 3.45]
+      ], 0.26, MAT.u08PipeDark, MAT.u08PipeChrome, true);
+      addIndustrialPipe(rig.shellGroup, [
+        [3.65, 1.65, -0.95], [4.15, 0.35, -0.45], [3.95, -1.35, 0.65], [3.45, -2.85, 1.75], [1.95, -3.95, 2.35]
+      ], 0.32, MAT.u08PipeDark, MAT.u08PipeChrome, true);
+      addIndustrialPipe(rig.shellGroup, [
+        [4.25, 0.15, -1.55], [4.35, -1.55, -0.65], [3.65, -3.15, 0.65], [2.15, -4.15, 1.45]
+      ], 0.27, MAT.u08PipeChrome, MAT.u08PipeDark, true);
+      addIndustrialPipe(rig.shellGroup, [
+        [2.65, -3.45, 3.15], [3.25, -1.45, 3.45], [2.95, 1.15, 3.35], [1.95, 3.65, 2.45], [1.15, 5.15, 1.45]
+      ], 0.22, MAT.u08PipeBronze, MAT.u08PipeChrome, true);
+      addIndustrialPipe(rig.shellGroup, [
+        [-3.75, 1.25, -1.15], [-4.25, -0.65, -0.55], [-3.85, -2.55, 0.85], [-2.25, -3.95, 1.85]
+      ], 0.30, MAT.u08PipeDark, MAT.u08PipeBronze, true);
+
+      [[-2.4, -2.8, 3.55], [0.85, -2.95, 4.15], [2.85, -2.25, 3.25]].forEach(([nx, ny, nz]) => {
+        addPart(rig.shellGroup, new THREE.CylinderGeometry(0.46, 0.52, 0.65, 8), MAT.u08PipeDark, nx, ny, nz, Math.PI * 0.5, 0, 0);
+        addPart(rig.shellGroup, new THREE.TorusGeometry(0.32, 0.06, 6, 10), MAT.u08PipeChrome, nx, ny, nz + 0.35);
+      });
+
+      [[-3.95, -0.35, 3.05], [3.85, 0.45, -0.55]].forEach(([vx, vy, vz]) => {
+        const vent = new THREE.Object3D(); vent.position.set(vx, vy, vz);
+        rig.shellGroup.add(vent); rig.steamVents.push(vent);
+      });
+
+      // Cabeça Insetoide Baixa + 2 Braços Manipuladores com Cabos Laranja
+      rig.headPivot.position.set(0, -0.35, 3.55);
+      rig.bodyPivot.add(rig.headPivot);
+      addPart(rig.headPivot, new THREE.BoxGeometry(1.75, 1.28, 1.85), MAT.u08Armor, 0, 0, 0.35, 0.14, 0, 0);
+      addPart(rig.headPivot, new THREE.BoxGeometry(1.12, 0.84, 0.65), MAT.u08ArmorDark, 0, -0.08, 1.22);
+      addPart(rig.headPivot, new THREE.BoxGeometry(0.56, 0.48, 0.18), MAT.darkFrame, 0, 0.04, 1.54);
+      addPart(rig.headPivot, new THREE.CylinderGeometry(0.14, 0.14, 0.14, 10), MAT.u08OpticRed, 0, 0.06, 1.62, Math.PI * 0.5, 0, 0, false);
+      rig.mouthMuzzle.position.set(0, -0.22, 1.85);
+      rig.headPivot.add(rig.mouthMuzzle);
+
+      [-1, 1].forEach(side => {
+        const arm = new THREE.Group();
+        arm.position.set(side * 1.15, -0.32, 0.85);
+        arm.rotation.y = side * 0.35;
+        rig.headPivot.add(arm);
+        addPart(arm, new THREE.BoxGeometry(0.42, 0.44, 1.95), MAT.u08Armor, 0, -0.18, 0.92, 0.25, 0, 0);
+        addPart(arm, new THREE.BoxGeometry(0.12, 0.12, 1.85), MAT.u08CableOrange, side * 0.22, -0.12, 0.92, 0.25, 0, 0, false);
+        const fore = new THREE.Group(); fore.position.set(0, -0.68, 1.85); fore.rotation.x = 0.85; arm.add(fore);
+        addPart(fore, new THREE.BoxGeometry(0.52, 1.85, 0.52), MAT.u08ArmorDark, 0, -0.92, 0);
+        addPart(fore, new THREE.BoxGeometry(0.14, 1.65, 0.12), MAT.u08CableOrange, side * 0.26, -0.88, 0.14, 0, 0, 0, false);
+        addPart(fore, new THREE.BoxGeometry(0.76, 0.28, 0.82), MAT.darkFrame, 0, -1.92, 0.10);
+        rig.frontArms.push({ arm, fore, side });
+      });
+
+      // 8 Patas Artrópodes Multi-Articuladas
+      const legMounts = [
+        { x:  2.45, z:  2.35, yaw: -0.52, g: 0 }, { x: -2.45, z:  2.35, yaw: Math.PI + 0.52, g: 1 },
+        { x:  2.95, z:  0.80, yaw: -0.15, g: 1 }, { x: -2.95, z:  0.80, yaw: Math.PI + 0.15, g: 0 },
+        { x:  2.95, z: -0.95, yaw:  0.22, g: 0 }, { x: -2.95, z: -0.95, yaw: Math.PI - 0.22, g: 1 },
+        { x:  2.35, z: -2.65, yaw:  0.65, g: 1 }, { x: -2.35, z: -2.65, yaw: Math.PI - 0.65, g: 0 }
+      ];
+      legMounts.forEach(cfg => {
+        const mount = new THREE.Group(); mount.position.set(cfg.x, -0.18, cfg.z); mount.rotation.y = cfg.yaw;
+        rig.bodyPivot.add(mount);
+        const hipYaw = new THREE.Group(); mount.add(hipYaw);
+        const femur = new THREE.Group(); femur.rotation.z = 0.28; hipYaw.add(femur);
+        addPart(femur, new THREE.CylinderGeometry(0.36, 0.36, 0.52, 10), MAT.gunmetal, 0.10, 0, 0, Math.PI * 0.5, 0, 0);
+        addPart(femur, new THREE.BoxGeometry(2.15, 0.44, 0.44), MAT.u08Armor, 1.10, 0.04, 0);
+        addPart(femur, new THREE.CylinderGeometry(0.08, 0.08, 1.75, 6), MAT.chrome, 1.05, -0.26, 0, 0, 0, Math.PI * 0.5);
+
+        const tibia = new THREE.Group(); tibia.position.set(2.15, 0, 0); tibia.rotation.z = -1.25; femur.add(tibia);
+        addPart(tibia, new THREE.CylinderGeometry(0.30, 0.30, 0.54, 10), MAT.darkFrame, 0, 0, 0, Math.PI * 0.5, 0, 0);
+        addPart(tibia, new THREE.BoxGeometry(2.35, 0.42, 0.46), MAT.u08ArmorDark, 1.15, 0, 0);
+        addPart(tibia, new THREE.CylinderGeometry(0.075, 0.075, 1.90, 6), MAT.chrome, 1.10, -0.28, 0, 0, 0, Math.PI * 0.5);
+
+        const claw = new THREE.Group(); claw.position.set(2.35, 0, 0); claw.rotation.z = -0.45; tibia.add(claw);
+        addPart(claw, new THREE.ConeGeometry(0.24, 1.45, 5), MAT.gunmetal, 0.72, 0, 0, 0, 0, -Math.PI * 0.5);
+
+        rig.legs.push({ hipYaw, femur, tibia, claw, g: cfg.g, baseFemurZ: 0.28, baseTibiaZ: -1.25 });
+      });
+
+      root.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(root);
+      rig.bodyPivot.position.y -= box.min.y;
+      rig.bodyBaseY = rig.bodyPivot.position.y;
+      rig.shellMesh = shellMesh;
+
+      const hitMesh = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.2, 14.5, 10), new THREE.MeshBasicMaterial({ visible: false }));
+      hitMesh.position.y = 7.2; hitMesh.userData.unit = 'UNIT08';
+      root.add(hitMesh);
+      rig.hitMesh = hitMesh;
+      return rig;
+    }
+
+    const unit08 = buildUnit08Colossus();
+
+    // =========================================================================
+    // 6. PILOTO TÁTICO SCI-FI (1.75m REAL -> 7.0cm AR, CAPACETE & FACA)
+    // =========================================================================
+    function buildModularPouch(scale = 1.0) {
+      const g = new THREE.Group();
+      addPart(g, new THREE.BoxGeometry(0.042 * scale, 0.078 * scale, 0.032 * scale), MAT.pouchTan, 0, 0, 0);
+      addPart(g, new THREE.BoxGeometry(0.044 * scale, 0.024 * scale, 0.035 * scale), MAT.pouchTan, 0, 0.024 * scale, 0.002 * scale);
+      addPart(g, new THREE.BoxGeometry(0.016 * scale, 0.026 * scale, 0.008 * scale), MAT.pouchStrap, 0, 0.002 * scale, 0.018 * scale);
+      return g;
+    }
+
+    function buildTacticalKnife() {
+      const g = new THREE.Group();
+      addPart(g, new THREE.BoxGeometry(0.020, 0.088, 0.024), MAT.knifeGrip, 0, -0.002, 0);
+      addPart(g, new THREE.CylinderGeometry(0.012, 0.012, 0.026, 6), MAT.glowCyan, 0, 0, 0, Math.PI * 0.5, 0, 0, false);
+      addPart(g, new THREE.BoxGeometry(0.018, 0.014, 0.068), MAT.gunmetal, 0, 0.046, 0);
+      addPart(g, new THREE.BoxGeometry(0.021, 0.005, 0.072), MAT.glowCyan, 0, 0.046, 0, 0, 0, 0, false);
+      addPart(g, new THREE.BoxGeometry(0.008, 0.145, 0.036), MAT.steel, 0, 0.125, 0.003);
+      const tip = addPart(g, new THREE.ConeGeometry(0.024, 0.072, 4), MAT.steel, 0, 0.228, 0.005, 0.10, 0, 0);
+      tip.scale.set(0.32, 1.0, 1.0);
+      const bladeTip = new THREE.Object3D(); bladeTip.position.set(0, 0.26, 0); g.add(bladeTip);
+      return { mesh: g, bladeTip };
+    }
+
+    function buildPilotHelmet() {
+      const g = new THREE.Group();
+      const dome = addPart(g, new THREE.DodecahedronGeometry(0.114, 1), MAT.gunmetal, 0, 0.106, -0.004);
+      dome.scale.set(1.02, 1.04, 1.12);
+      addPart(g, new THREE.BoxGeometry(0.078, 0.046, 0.195), MAT.armorPrimary, 0, 0.205, -0.004);
+      [-0.088, 0.088].forEach(sx => {
+        addPart(g, new THREE.BoxGeometry(0.044, 0.095, 0.115), MAT.armorPrimary, sx, 0.048, 0.028, 0, sx > 0 ? 0.22 : -0.22, 0);
+        addPart(g, new THREE.CylinderGeometry(0.044, 0.048, 0.032, 8), MAT.gunmetal, sx * 1.24, 0.106, -0.006, 0, 0, Math.PI * 0.5);
+        addPart(g, new THREE.CylinderGeometry(0.030, 0.030, 0.036, 8), MAT.glowCyan, sx * 1.26, 0.106, -0.006, 0, 0, Math.PI * 0.5, false);
+      });
+      addPart(g, new THREE.BoxGeometry(0.132, 0.082, 0.045), MAT.visorDark, 0, 0.106, 0.095);
+      addPart(g, new THREE.BoxGeometry(0.011, 0.048, 0.012), MAT.glowCyan,  0.000, 0.106, 0.118, 0, 0, 0, false);
+      addPart(g, new THREE.BoxGeometry(0.010, 0.044, 0.012), MAT.glowCyan,  0.038, 0.106, 0.118, 0, 0, 0, false);
+      addPart(g, new THREE.BoxGeometry(0.010, 0.044, 0.012), MAT.glowCyan, -0.038, 0.106, 0.118, 0, 0, 0, false);
+      addPart(g, new THREE.BoxGeometry(0.024, 0.009, 0.012), MAT.glowCyan,  0.046, 0.106, 0.118, 0, 0, 0, false);
+      addPart(g, new THREE.BoxGeometry(0.024, 0.009, 0.012), MAT.glowCyan, -0.046, 0.106, 0.118, 0, 0, 0, false);
+      addPart(g, new THREE.BoxGeometry(0.092, 0.072, 0.072), MAT.armorPrimary, 0, 0.036, 0.092, 0.16, 0, 0);
+      const hose = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.048, 0.030, 0.105), new THREE.Vector3(-0.108, -0.008, 0.085),
+        new THREE.Vector3(-0.115, -0.072, 0.045), new THREE.Vector3(-0.085, -0.115, 0.075)
+      ]);
+      for (let i = 0; i <= 9; i++) {
+        const pt = hose.getPoint(i / 9);
+        addPart(g, new THREE.SphereGeometry(i === 5 ? 0.017 : 0.015, 6, 5), i === 5 ? MAT.glowCyan : MAT.gunmetal, pt.x, pt.y, pt.z, 0, 0, 0, i !== 5);
+      }
+      return g;
+    }
+
+    function buildSciFiPilot() {
+      const root = new THREE.Group();
+      root.scale.setScalar(HUMAN_SCALE);
+      root.position.set(2.4, 0, 2.5);
+      root.rotation.y = -0.35;
+      worldRoot.add(root);
+
+      const selRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.155, 0.195, 28).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+      );
+      selRing.position.y = 0.012; root.add(selRing);
+
+      const pelvis = new THREE.Group(); pelvis.position.y = 0.50; root.add(pelvis);
+      const pMesh = addPart(pelvis, new THREE.CylinderGeometry(0.106, 0.102, 0.118, 7), MAT.underSuit); pMesh.scale.set(1.08, 1, 0.78);
+      addPart(pelvis, new THREE.BoxGeometry(0.088, 0.105, 0.056), MAT.gunmetal, 0, -0.022, 0.074);
+      const beltBase = addPart(pelvis, new THREE.CylinderGeometry(0.116, 0.116, 0.044, 8), MAT.darkSuit, 0, 0.046, 0); beltBase.scale.set(1.08, 1, 0.82);
+      addPart(pelvis, new THREE.BoxGeometry(0.058, 0.048, 0.032), MAT.armorPrimary, 0, 0.046, 0.095);
+      [-0.068, 0.068].forEach(bx => {
+        addPart(pelvis, new THREE.BoxGeometry(0.052, 0.042, 0.030), MAT.armorPrimary, bx, 0.046, 0.090, 0, bx > 0 ? 0.25 : -0.25, 0);
+        addPart(pelvis, new THREE.BoxGeometry(0.036, 0.010, 0.034), MAT.glowCyan, bx, 0.046, 0.092, 0, bx > 0 ? 0.25 : -0.25, 0, false);
+      });
+
+      const lowerSpine = new THREE.Group(); lowerSpine.position.y = 0.055; pelvis.add(lowerSpine);
+      const midSpine = new THREE.Group(); midSpine.position.y = 0.095; lowerSpine.add(midSpine);
+      const upperChest = new THREE.Group(); upperChest.position.y = 0.095; midSpine.add(upperChest);
+
+      const torsoCore = addPart(lowerSpine, new THREE.CylinderGeometry(0.126, 0.102, 0.29, 7), MAT.underSuit, 0, 0.145, 0); torsoCore.scale.set(1.14, 1, 0.78);
+      addPart(upperChest, new THREE.BoxGeometry(0.245, 0.185, 0.065), MAT.armorChest, 0, 0.055, 0.086);
+      addPart(upperChest, new THREE.BoxGeometry(0.110, 0.125, 0.056), MAT.darkSuit, 0, -0.052, 0.086);
+      addPart(upperChest, new THREE.BoxGeometry(0.036, 0.010, 0.062), MAT.glowCyan, 0, -0.082, 0.088, 0, 0, 0, false);
+      addPart(upperChest, new THREE.CylinderGeometry(0.088, 0.115, 0.062, 8), MAT.darkSuit, 0, 0.142, -0.005);
+      [-0.095, 0.095].forEach(sx => {
+        addPart(upperChest, new THREE.BoxGeometry(0.065, 0.042, 0.215), MAT.armorChest, sx, 0.140, 0);
+        addPart(upperChest, new THREE.BoxGeometry(0.028, 0.012, 0.028), MAT.glowCyan, sx, 0.162, 0.01, 0, 0, 0, false);
+      });
+      [-0.046, 0.006].forEach(px => { const cp = buildModularPouch(0.88); cp.position.set(px, -0.008, 0.128); upperChest.add(cp); });
+      addPart(upperChest, new THREE.BoxGeometry(0.205, 0.235, 0.088), MAT.darkSuit, 0, 0.032, -0.132);
+      addPart(upperChest, new THREE.BoxGeometry(0.095, 0.014, 0.042), MAT.glowCyan, 0, 0.012, -0.176, 0, 0, 0, false);
+
+      const neck = new THREE.Group(); neck.position.y = 0.145; upperChest.add(neck);
+      addPart(neck, new THREE.CylinderGeometry(0.042, 0.050, 0.056, 7), MAT.skin, 0, 0.025, 0);
+      const head = new THREE.Group(); head.position.y = 0.048; neck.add(head);
+
+      const bareHeadGroup = new THREE.Group(); head.add(bareHeadGroup);
+      const sk = addPart(bareHeadGroup, new THREE.CylinderGeometry(0.072, 0.076, 0.096, 6), MAT.skin, 0, 0.105, 0, 0, Math.PI / 6, 0); sk.scale.set(1, 1, 1.08);
+      const jw = addPart(bareHeadGroup, new THREE.CylinderGeometry(0.074, 0.046, 0.068, 6), MAT.skin, 0, 0.032, 0.006, 0, Math.PI / 6, 0); jw.scale.set(0.96, 1, 1.04);
+      [-0.030, 0.030].forEach(bx => { addPart(bareHeadGroup, new THREE.BoxGeometry(0.036, 0.012, 0.016), MAT.brow, bx, 0.112, 0.077); addPart(bareHeadGroup, new THREE.BoxGeometry(0.016, 0.012, 0.012), MAT.brow, bx, 0.094, 0.077); });
+      const hc = addPart(bareHeadGroup, new THREE.DodecahedronGeometry(0.092, 0), MAT.hair, 0, 0.140, -0.014); hc.scale.set(1.06, 0.78, 1.14);
+      bareHeadGroup.visible = false;
+
+      const helmetGroup = buildPilotHelmet(); head.add(helmetGroup);
+
+      function buildArm(side) {
+        const clavicle = new THREE.Group(); clavicle.position.set(side * 0.070, 0.118, 0); upperChest.add(clavicle);
+        const shoulder = new THREE.Group(); shoulder.position.set(side * 0.088, 0, 0); clavicle.add(shoulder);
+        addPart(shoulder, new THREE.BoxGeometry(0.064, 0.112, 0.084), MAT.armorPrimary, side * 0.026, -0.032, 0, 0, 0, -side * 0.12);
+        addPart(shoulder, new THREE.BoxGeometry(0.070, 0.010, 0.072), MAT.glowCyan, side * 0.028, -0.078, 0, 0, 0, 0, false);
+        addPart(shoulder, new THREE.CylinderGeometry(0.038, 0.032, 0.142, 7), MAT.darkSuit, 0, -0.071, 0);
+
+        const elbow = new THREE.Group(); elbow.position.y = -0.142; shoulder.add(elbow);
+        addPart(elbow, new THREE.CylinderGeometry(0.034, 0.028, 0.138, 7), MAT.darkSuit, 0, -0.069, 0);
+        addPart(elbow, new THREE.BoxGeometry(0.048, 0.105, 0.056), MAT.armorPrimary, side * 0.008, -0.062, 0.004);
+        addPart(elbow, new THREE.BoxGeometry(0.022, 0.032, 0.030), MAT.glowCyan, side * 0.028, -0.095, 0.012, 0, 0, 0, false);
+
+        const wrist = new THREE.Group(); wrist.position.y = -0.138; elbow.add(wrist);
+        addPart(wrist, new THREE.BoxGeometry(0.042, 0.036, 0.026), MAT.darkSuit, 0, -0.018, 0);
+        const fingers = {};
+        ['index', 'middle', 'ring', 'pinky'].forEach((n, idx) => {
+          const fp = new THREE.Group(); fp.position.set((idx - 1.5) * 0.010, -0.035, 0.004); wrist.add(fp);
+          addPart(fp, new THREE.BoxGeometry(0.008, 0.024, 0.010), MAT.gunmetal, 0, -0.012, 0); fingers[n] = fp;
+        });
+        const thumb = new THREE.Group(); thumb.position.set(-side * 0.022, -0.018, 0.012); wrist.add(thumb);
+        addPart(thumb, new THREE.BoxGeometry(0.010, 0.022, 0.010), MAT.gunmetal, 0, -0.010, 0); fingers.thumb = thumb;
+        return { clavicle, shoulder, elbow, wrist, fingers };
+      }
+
+      const leftArm = buildArm(1), rightArm = buildArm(-1);
+
+      function buildLeg(side) {
+        const hip = new THREE.Group(); hip.position.set(side * 0.068, -0.042, 0); pelvis.add(hip);
+        addPart(hip, new THREE.CylinderGeometry(0.054, 0.043, 0.21, 7), MAT.underSuit, 0, -0.105, 0);
+        addPart(hip, new THREE.BoxGeometry(0.026, 0.135, 0.072), MAT.armorPrimary, side * 0.046, -0.068, 0);
+        addPart(hip, new THREE.CylinderGeometry(0.052, 0.050, 0.024, 7), MAT.pouchTan, 0, -0.132, 0);
+
+        const knee = new THREE.Group(); knee.position.y = -0.21; hip.add(knee);
+        addPart(knee, new THREE.BoxGeometry(0.078, 0.076, 0.062), MAT.armorPrimary, 0, 0.004, 0.022);
+        addPart(knee, new THREE.CylinderGeometry(0.044, 0.036, 0.20, 7), MAT.darkSuit, 0, -0.10, 0);
+        addPart(knee, new THREE.BoxGeometry(0.066, 0.145, 0.042), MAT.armorPrimary, 0, -0.105, 0.028);
+        addPart(knee, new THREE.BoxGeometry(0.012, 0.028, 0.016), MAT.glowCyan, side * 0.042, -0.092, 0.010, 0, 0, 0, false);
+
+        const ankle = new THREE.Group(); ankle.position.y = -0.20; knee.add(ankle);
+        addPart(ankle, new THREE.BoxGeometry(0.070, 0.046, 0.128), MAT.gunmetal, 0, -0.016, 0.024);
+        addPart(ankle, new THREE.BoxGeometry(0.072, 0.014, 0.088), MAT.armorPrimary, 0, 0.008, 0.012, 0.25, 0, 0);
+        addPart(ankle, new THREE.BoxGeometry(0.074, 0.018, 0.134), MAT.darkSuit, 0, -0.041, 0.024);
+        return { hip, knee, ankle };
+      }
+
+      const leftLeg = buildLeg(1), rightLeg = buildLeg(-1);
+
+      const sheathSocket = new THREE.Group(); sheathSocket.position.set(-0.078, -0.095, 0.015); sheathSocket.rotation.set(0.15, 0, 0.08);
+      rightLeg.hip.add(sheathSocket);
+      addPart(sheathSocket, new THREE.BoxGeometry(0.026, 0.19, 0.048), MAT.gunmetal, 0, 0, 0);
+      const knifeHolster = new THREE.Group(); knifeHolster.position.set(0, 0.11, 0); knifeHolster.rotation.set(Math.PI, 0, 0);
+      sheathSocket.add(knifeHolster);
+      const knife = buildTacticalKnife(); knifeHolster.add(knife.mesh);
+
+      const hitMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.08, 8), new THREE.MeshBasicMaterial({ visible: false }));
+      hitMesh.position.y = 0.52; hitMesh.userData.unit = 'PILOT'; root.add(hitMesh);
+
+      return {
+        root, pelvis, lowerSpine, midSpine, upperChest, neck, head,
+        bareHeadGroup, helmetGroup, leftArm, rightArm, leftLeg, rightLeg,
+        selRing, hitMesh, knifeHolster, knife,
+        helmetOn: true, knifeDrawn: false,
+        hp: 100, maxHp: 100, hitFlashTimer: 0, regenDelay: 0,
+        state: 'OUTSIDE', // OUTSIDE | CLIMB_TANK | SEATED | CLIMB_OUT_TANK | CLIMB_UNIT08 | SEATED_UNIT08 | EXIT_UNIT08
+        climbT: 0, climbStart: new THREE.Vector3(), climbEnd: new THREE.Vector3(), lastGripStep: -1,
+        vel: new THREE.Vector3(), vy: 0, grounded: true, coyoteTimer: 0, jumpBufferTimer: 0, landSquash: 0,
+        walkPhase: 0, lastStepSign: 1, crouching: false, crouchBlend: 0,
+        slashTimer: 0, comboIndex: 0, comboResetTimer: 0
+      };
+    }
+
+    const pilot = buildSciFiPilot();
+
+    function applyFingerPose(arm, poseName, dt) {
+      const targetCurl = poseName === 'grip' ? 1.18 : 0.24;
+      const lf = Math.min(1, dt * 15);
+      arm.fingers.index.rotation.x = THREE.MathUtils.lerp(arm.fingers.index.rotation.x, targetCurl, lf);
+      arm.fingers.middle.rotation.x = THREE.MathUtils.lerp(arm.fingers.middle.rotation.x, targetCurl, lf);
+      arm.fingers.ring.rotation.x = THREE.MathUtils.lerp(arm.fingers.ring.rotation.x, targetCurl, lf);
+      arm.fingers.pinky.rotation.x = THREE.MathUtils.lerp(arm.fingers.pinky.rotation.x, targetCurl, lf);
+      arm.fingers.thumb.rotation.z = THREE.MathUtils.lerp(arm.fingers.thumb.rotation.z, poseName === 'open' ? 0.22 : 0.78, lf);
+    }
+
+    // =========================================================================
+    // 7. EFEITOS, POEIRA 3D, ONDAS DE CHOQUE, PROJÉTEIS & AÇÕES
+    // =========================================================================
+    const projectiles = [];
+    const fxPuffs = [];
+    const shockwaves = [];
+    const geoTracer = new THREE.BoxGeometry(0.055, 0.055, 0.92);
+    const geoMissile = new THREE.CylinderGeometry(0.075, 0.085, 0.62, 7); geoMissile.rotateX(Math.PI * 0.5);
+    const geoPuff = new THREE.DodecahedronGeometry(0.24, 0);
+
+    let activeUnit = 'PILOT'; // 'PILOT' | 'MECH' | 'UNIT08'
+    let activeMechWeapon = 0; // 0 = Gatling | 1 = 12x Mísseis | 2 = Fumaça
+    let currentVariant = 'yellow';
+    let camLerp = null;
+    let hudTurretDir = 0;
+    let camShakeAmt = 0;
+
+    function spawnPuff(localPos, colorHex, scale = 1.0, vy = 1.0, maxLife = 0.68) {
+      if (fxPuffs.length > 90) return;
+      const m = new THREE.Mesh(geoPuff, new THREE.MeshStandardMaterial({ color: colorHex, flatShading: true, roughness: 0.94 }));
+      m.position.copy(localPos); m.scale.setScalar(scale);
+      worldRoot.add(m);
+      fxPuffs.push({ mesh: m, vx: (Math.random() - 0.5) * 2.2 * scale, vy: vy + Math.random() * 1.1, vz: (Math.random() - 0.5) * 2.2 * scale, life: 0, maxLife, baseScale: scale });
+    }
+
+    function spawnShockwaveAndDust(localPos, massive = false) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.45, 0.95, 32).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: massive ? 0xfbbf24 : 0x9ca3af, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+      );
+      ring.position.set(localPos.x, 0.04, localPos.z);
+      worldRoot.add(ring);
+      shockwaves.push({ mesh: ring, life: 0, maxLife: massive ? 0.72 : 0.45, maxScale: massive ? 7.5 : 4.2 });
+
+      const count = massive ? 24 : 12;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + Math.random() * 0.25;
+        const rad = massive ? 2.4 : 1.6;
+        _vB.set(localPos.x + Math.cos(a) * rad, 0.18, localPos.z + Math.sin(a) * rad);
+        spawnPuff(_vB, i % 3 === 0 ? 0xa89f91 : 0x7a746a, massive ? 1.55 : 0.95, massive ? 2.1 : 1.1, massive ? 0.95 : 0.60);
+      }
+      if (!xrState.isAR) camShakeAmt = Math.max(camShakeAmt, massive ? 0.48 : 0.20);
+    }
+
+    function updateHUD() {
+      const isMech = activeUnit === 'MECH';
+      const isUnit08 = activeUnit === 'UNIT08';
+      const inTank = pilot.state === 'SEATED';
+      const inUnit08 = pilot.state === 'SEATED_UNIT08';
+
+      statusPill.classList.toggle('mech', isMech || isUnit08);
+      if (isUnit08) statusPill.textContent = '🥚 INVASÃO ATIVA • CONTROLANDO UNIT-08!';
+      else if (isMech) statusPill.textContent = inTank ? '🕷️ C2-TANK • PILOTO A BORDO' : '🕷️ C2-TANK • REMOTO';
+      else statusPill.textContent = `🪖 PILOTO • ${currentVariant === 'yellow' ? 'AMARELA' : 'BRANCA'}`;
+
+      btnCtrlPilot.classList.toggle('active', activeUnit === 'PILOT');
+      btnCtrlMech.classList.toggle('active', isMech);
+      btnBossAi.textContent = inUnit08
+        ? '🥚 UNIT-08: INVADIDO (VOCÊ!)'
+        : (unit08.aiActive ? '🥚 IA Colosso 08: Combate' : '🥚 IA Colosso 08: Parado (Escala)');
+      btnBossAi.classList.toggle('active', unit08.aiActive || inUnit08);
+
+      const bossPct = Math.max(0, Math.round((unit08.hp / unit08.maxHp) * 100));
+      bossHpFill.style.width = `${bossPct}%`; bossHpText.textContent = `${bossPct}%`;
+      const tankPct = Math.max(0, Math.round((tank.hp / tank.maxHp) * 100));
+      tankHpFill.style.width = `${tankPct}%`; tankHpText.textContent = `${tankPct}%`;
+      const pilotPct = Math.max(0, Math.round((pilot.hp / pilot.maxHp) * 100));
+      pilotHpFill.style.width = `${pilotPct}%`; pilotHpText.textContent = `${pilotPct}%`;
+
+      btnEmbark.textContent = (inTank || inUnit08) ? '🚪 Sair do Mech (E / X Esq.)' : '🧗 Escalar Mech (E)';
+      btnCabin.textContent = tank.cabinOpen ? '🔒 Fechar Cabine (O)' : '🔓 Cabine (O)';
+      btnCabin.classList.toggle('active', tank.cabinOpen);
+      btnSiege.classList.toggle('active', tank.siegeMode);
+      btnHelmet.classList.toggle('active', pilot.helmetOn);
+      btnHelmet.textContent = pilot.helmetOn ? '🪖 Capacete: ON (H)' : '👤 Capacete: OFF (H)';
+      btnKnife.classList.toggle('active', pilot.knifeDrawn);
+      btnKnife.textContent = pilot.knifeDrawn ? '🗡️ Guardar Faca (Q)' : '🔪 Faca (Q)';
+    }
+
+    function selectUnit(unit) {
+      if (unit === 'PILOT' && pilot.state !== 'OUTSIDE') {
+        showToast('🔒 O Piloto está dentro do Mech! Aperte E (ou X Esq.) para sair.');
+        return;
+      }
+      if (unit === 'UNIT08' && pilot.state !== 'SEATED_UNIT08') {
+        showToast('🧗 Para controlar o UNIT-08, aproxime o Piloto dele e aperte [E] para escalar até a escotilha do topo!');
+        return;
+      }
+      activeUnit = unit;
+      showToast(unit === 'MECH' ? '🕷️ Controle: C2-TANK V1' : unit === 'UNIT08' ? '🥚 Controle: COLOSSO UNIT-08!' : '🪖 Controle: Piloto Sci-Fi');
+      updateHUD();
+    }
+
+    function triggerTitanfallDrop() {
+      ensureAudio();
+      tank.isDropping = true;
+      tank.grounded = false;
+      tank.siegeMode = false;
+      tank.root.position.y = 22.0;
+      tank.vy = -8.5;
+      playThrusterBurst(0.85);
+      showToast('☄️ STANDBY FOR TITANFALL! C2-TANK caindo do céu!');
+      updateHUD();
+    }
+
+    function triggerHeavyJump() {
+      ensureAudio();
+      if (activeUnit === 'MECH') {
+        if (!tank.grounded || tank.isDropping || tank.siegeMode || tank.jumpWindup > 0) return;
+        tank.jumpWindup = 0.22;
+        showToast('⬆️ Propulsores carregando — Pulo pesado do C2-TANK!');
+      } else if (activeUnit === 'PILOT' && pilot.state === 'OUTSIDE') {
+        pilot.jumpBufferTimer = 0.14;
+      }
+    }
+
+    function toggleCabinOpen() {
+      ensureAudio();
+      tank.cabinOpen = !tank.cabinOpen;
+      tank.autoCloseTimer = 0;
+      playHydraulicCabin(tank.cabinOpen);
+      showToast(tank.cabinOpen ? '🔓 Cabine do C2-TANK aberta!' : '🔒 Cabine fechada (olhe pela vigia redonda!)');
+      updateHUD();
+    }
+
+    function togglePilotEmbark() {
+      ensureAudio();
+      // 1. Sair do C2-TANK
+      if (pilot.state === 'SEATED') {
+        if (!tank.cabinOpen) { tank.cabinOpen = true; playHydraulicCabin(true); }
+        tank.speed = 0; tank.autoCloseTimer = 0;
+        pilot.root.updateWorldMatrix(true, false);
+        _vA.setFromMatrixPosition(pilot.root.matrixWorld);
+        worldRoot.worldToLocal(_vA);
+        worldRoot.add(pilot.root);
+        pilot.root.position.copy(_vA);
+        pilot.root.scale.setScalar(HUMAN_SCALE);
+        pilot.climbStart.copy(_vA);
+        pilot.climbEnd.set(0.0, 0, 3.45).applyAxisAngle(_vUp, tank.root.rotation.y).add(tank.root.position);
+        pilot.climbEnd.y = 0; pilot.climbT = 0;
+        pilot.state = 'CLIMB_OUT_TANK';
+        showToast('🚪 Piloto saltando da cabine do C2-TANK!');
+        updateHUD();
+        return;
+      }
+
+      // 2. Sair do COLOSSO UNIT-08 pela escotilha do topo
+      if (pilot.state === 'SEATED_UNIT08') {
+        unit08.topHatchOpen = true;
+        playHydraulicCabin(true);
+        unit08.topHatchEntrySocket.updateWorldMatrix(true, false);
+        _vA.setFromMatrixPosition(unit08.topHatchEntrySocket.matrixWorld);
+        worldRoot.worldToLocal(_vA);
+        worldRoot.add(pilot.root);
+        pilot.root.visible = true;
+        pilot.root.scale.setScalar(HUMAN_SCALE);
+        pilot.root.position.copy(_vA);
+        pilot.climbStart.copy(_vA);
+        pilot.climbEnd.set(3.4, 0, 5.2).applyAxisAngle(_vUp, unit08.root.rotation.y).add(unit08.root.position);
+        pilot.climbEnd.y = 0; pilot.climbT = 0;
+        pilot.state = 'EXIT_UNIT08';
+        activeUnit = 'PILOT';
+        showToast('🪂 Piloto ejetando pela escotilha do topo do Colosso UNIT-08!');
+        updateHUD();
+        return;
+      }
+
+      if (pilot.state !== 'OUTSIDE') return;
+      const distTank = pilot.root.position.distanceTo(tank.root.position);
+      const distBoss = pilot.root.position.distanceTo(unit08.root.position);
+
+      // 3. Escalar o Colosso UNIT-08
+      if (distBoss < 8.6 && distBoss <= distTank + 2.0) {
+        if (pilot.knifeDrawn) toggleKnifeDraw();
+        pilot.climbStart.copy(pilot.root.position);
+        pilot.climbT = 0; pilot.lastGripStep = -1;
+        pilot.state = 'CLIMB_UNIT08';
+        unit08.topHatchOpen = false;
+        playClimbGripSound(true);
+        showToast('🧗 Piloto escalando o Colosso UNIT-08 até a escotilha do topo!');
+        updateHUD();
+        return;
+      }
+
+      // 4. Escalar pelas pernas do C2-TANK
+      if (distTank < 5.6) {
+        if (pilot.knifeDrawn) toggleKnifeDraw();
+        if (!tank.cabinOpen) { tank.cabinOpen = true; playHydraulicCabin(true); }
+        tank.speed = 0; tank.autoCloseTimer = 0;
+        pilot.climbStart.copy(pilot.root.position);
+        pilot.climbT = 0; pilot.lastGripStep = -1;
+        pilot.state = 'CLIMB_TANK';
+        playClimbGripSound(true);
+        showToast('🧗 Piloto escalando pelas pernas do C2-TANK até a cabine!');
+        updateHUD();
+        return;
+      }
+
+      showToast(`🚶 Aproxime o Piloto do C2-TANK (${distTank.toFixed(1)}m) ou do Colosso 08 (${distBoss.toFixed(1)}m) para escalar!`);
+    }
+
+    function toggleArmorVariant() {
+      ensureAudio();
+      currentVariant = currentVariant === 'yellow' ? 'white' : 'yellow';
+      if (currentVariant === 'yellow') {
+        MAT.armorPrimary.color.setHex(0xeaa430); MAT.armorChest.color.setHex(0xeaa430);
+        MAT.glowCyan.color.setHex(0x38f2e6); MAT.glowCyan.emissive.setHex(0x22e3d8);
+      } else {
+        MAT.armorPrimary.color.setHex(0xe2e6ec); MAT.armorChest.color.setHex(0x32363f);
+        MAT.glowCyan.color.setHex(0x4ef5c8); MAT.glowCyan.emissive.setHex(0x2dd4bf);
+      }
+      updateHUD();
+    }
+
+    function toggleHelmet() {
+      ensureAudio();
+      pilot.helmetOn = !pilot.helmetOn;
+      pilot.helmetGroup.visible = pilot.helmetOn;
+      pilot.bareHeadGroup.visible = !pilot.helmetOn;
+      updateHUD();
+    }
+
+    function toggleKnifeDraw() {
+      ensureAudio();
+      if (pilot.state !== 'OUTSIDE') return;
+      pilot.knifeDrawn = !pilot.knifeDrawn;
+      if (pilot.knifeDrawn) {
+        pilot.rightArm.wrist.add(pilot.knife.mesh);
+        pilot.knife.mesh.position.set(0, -0.024, 0.025); pilot.knife.mesh.rotation.set(Math.PI * 0.5, 0, 0);
+      } else {
+        pilot.knifeHolster.add(pilot.knife.mesh);
+        pilot.knife.mesh.position.set(0, 0, 0); pilot.knife.mesh.rotation.set(0, 0, 0);
+      }
+      updateHUD();
+    }
+
+    function fireGatlingBurst() { ensureAudio(); activeMechWeapon = 0; tank.gatlingBurstLeft = 10; showToast('🔫 Gatling 30mm — Rajada!'); }
+    function fireMissileSalvo() { ensureAudio(); activeMechWeapon = 1; tank.missileQueue = 12; tank.missileTimer = 0; showToast('🚀 Salva completa de 12 Mísseis!'); }
+    function fireSmokeScreen() {
+      ensureAudio(); activeMechWeapon = 2; playMissileLaunch();
+      tank.smokeMuzzles.forEach(smz => {
+        smz.getWorldPosition(_vA); smz.getWorldQuaternion(_qA); worldRoot.worldToLocal(_vA);
+        const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(_qA).normalize();
+        for (let i = 0; i < 6; i++) { _vB.copy(_vA).addScaledVector(dir, 1.4 + Math.random() * 1.8); spawnPuff(_vB, 0x9ca3af, 1.55, 0.9, 1.4); }
+      });
+      showToast('💨 Cortina tática de fumaça!');
+    }
+
+    function fireColossusPlasmaOrb(aimTargetPos = null) {
+      unit08.armSweepTimer = 0.95;
+      playColossusCannon();
+      unit08.mouthMuzzle.getWorldPosition(_vB);
+      worldRoot.worldToLocal(_vB);
+
+      let dir, speed = 15.5;
+      if (aimTargetPos) {
+        dir = _vA.subVectors(aimTargetPos, unit08.root.position); dir.y = 0;
+        const d = Math.max(4, dir.length()); dir.normalize();
+        speed = Math.min(20, Math.max(9.5, d * 0.95));
+      } else {
+        dir = new THREE.Vector3(Math.sin(unit08.root.rotation.y), 0, Math.cos(unit08.root.rotation.y)).normalize();
+      }
+      const vel = dir.multiplyScalar(speed); vel.y = 7.4;
+
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 1), MAT.u08Plasma);
+      orb.position.copy(_vB);
+      worldRoot.add(orb);
+      projectiles.push({ mesh: orb, vel, type: 'boss_mortar', life: 0, maxLife: 2.3, smokeTimer: 0 });
+    }
+
+    function triggerPrimaryAction() {
+      ensureAudio();
+      if (activeUnit === 'UNIT08') {
+        fireColossusPlasmaOrb(null);
+        showToast('🔥 Colosso UNIT-08 disparou esfera de plasma!');
+        return;
+      }
+      if (activeUnit === 'MECH') {
+        if (activeMechWeapon === 0) fireGatlingBurst();
+        else if (activeMechWeapon === 1) fireMissileSalvo();
+        else fireSmokeScreen();
+        return;
+      }
+      if (pilot.state !== 'OUTSIDE') return;
+      if (!pilot.knifeDrawn) toggleKnifeDraw();
+      if (pilot.slashTimer > 0.06) return;
+      pilot.slashTimer = 0.30; pilot.comboResetTimer = 1.1;
+      playBladeSlash(pilot.comboIndex);
+      pilot.knife.bladeTip.getWorldPosition(_vA); worldRoot.worldToLocal(_vA);
+      for (let i = 0; i < 5; i++) spawnPuff(_vA, 0x38f2e6, 0.16, 0.7, 0.30);
+      pilot.comboIndex = (pilot.comboIndex + 1) % 3;
+    }
+
+    function respawnBoth() {
+      ensureAudio();
+      tank.root.position.set(0, 0, -1.2); tank.root.rotation.set(0, 0, 0);
+      tank.turretAngle = 0; tank.speed = 0; tank.vy = 0; tank.grounded = true;
+      tank.hp = tank.maxHp; tank.hitFlashTimer = 0;
+      tank.isDropping = false; tank.siegeMode = false; tank.cabinOpen = false; tank.autoCloseTimer = 0;
+
+      unit08.root.position.set(-7.5, 0, -10.5); unit08.root.rotation.set(0, 0.52, 0);
+      unit08.hp = unit08.maxHp; unit08.speed = 0; unit08.attackCooldown = 4.0;
+      unit08.topHatchOpen = false; unit08.aiActive = true;
+
+      worldRoot.add(pilot.root);
+      pilot.root.visible = true; pilot.root.scale.setScalar(HUMAN_SCALE);
+      pilot.root.position.set(2.4, 0, 2.5); pilot.root.rotation.set(0, -0.35, 0);
+      pilot.vel.set(0, 0, 0); pilot.vy = 0; pilot.grounded = true; pilot.state = 'OUTSIDE';
+      pilot.hp = pilot.maxHp; pilot.hitFlashTimer = 0;
+      if (xrState.isAR && reticleGroup.visible) worldRoot.position.copy(reticleGroup.position);
+      activeUnit = 'PILOT';
+      updateHUD();
+      showToast('🔄 C2-TANK, Piloto e Colosso UNIT-08 restaurados!');
+    }
+
+    // =========================================================================
+    // 8. CÂMERAS, TECLADO, CLIQUE 3D & WEBXR META QUEST 3S
+    // =========================================================================
+    function setCam(mode) {
+      [camHeroBtn, camBossBtn, camWindowBtn, camPilotBtn, camFreeBtn].forEach(b => b.classList.remove('active'));
+      if (xrState.isAR) return;
+      const mp = tank.root.position, pp = pilot.root.position, bp = unit08.root.position;
+      if (mode === 'hero') {
+        camHeroBtn.classList.add('active');
+        camLerp = { pos: new THREE.Vector3(mp.x + 11.5, 7.6, mp.z + 15.8), target: new THREE.Vector3((mp.x + bp.x) * 0.4, 3.2, (mp.z + bp.z) * 0.4) };
+      } else if (mode === 'boss') {
+        camBossBtn.classList.add('active');
+        camLerp = { pos: new THREE.Vector3(bp.x + 11.2, 8.8, bp.z + 14.2), target: new THREE.Vector3(bp.x, 6.2, bp.z) };
+      } else if (mode === 'window') {
+        camWindowBtn.classList.add('active');
+        _vA.set(0.0, 3.65, 3.35).applyAxisAngle(_vUp, tank.root.rotation.y + tank.turretAngle).add(mp);
+        _vB.set(0.0, 2.55, 0.0).add(mp);
+        camLerp = { pos: _vA.clone(), target: _vB.clone() };
+      } else if (mode === 'pilot') {
+        camPilotBtn.classList.add('active');
+        camLerp = { pos: new THREE.Vector3(pp.x + 1.8, 1.85, pp.z + 2.8), target: new THREE.Vector3(pp.x, 1.05, pp.z) };
+      } else {
+        camFreeBtn.classList.add('active'); camLerp = null;
+      }
+    }
+
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'KeyF') triggerPrimaryAction();
+      else if (e.code === 'KeyT') triggerTitanfallDrop();
+      else if (e.code === 'KeyE' && activeUnit !== 'MECH') togglePilotEmbark();
+      else if (e.code === 'KeyZ') togglePilotEmbark();
+      else if (e.code === 'KeyO') toggleCabinOpen();
+      else if (e.code === 'KeyC') {
+        if (activeUnit === 'MECH') { tank.siegeMode = !tank.siegeMode; updateHUD(); }
+        else if (activeUnit === 'PILOT') { pilot.crouching = !pilot.crouching; updateHUD(); }
+      }
+      else if (e.code === 'KeyQ' && activeUnit !== 'MECH') toggleKnifeDraw();
+      else if (e.code === 'KeyH') toggleHelmet();
+      else if (e.code === 'KeyV') toggleArmorVariant();
+      else if (e.code === 'Digit1') fireGatlingBurst();
+      else if (e.code === 'Digit2') fireMissileSalvo();
+      else if (e.code === 'Digit3') fireSmokeScreen();
+      else if (e.code === 'KeyX') respawnBoth();
+      else if (e.code === 'Space') { e.preventDefault(); triggerHeavyJump(); }
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+    let downX = 0, downY = 0;
+    renderer.domElement.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; camLerp = null; });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (xrState.isAR || Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+      pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+      const targets = [tank.hitMesh, unit08.hitMesh];
+      if (pilot.state === 'OUTSIDE') targets.unshift(pilot.hitMesh);
+      const hits = raycaster.intersectObjects(targets, false);
+      if (hits.length > 0 && hits[0].object.userData.unit) { ensureAudio(); selectUnit(hits[0].object.userData.unit); }
+    });
+
+    btnDrop.addEventListener('click', triggerTitanfallDrop);
+    btnBossAi.addEventListener('click', () => {
+      ensureAudio();
+      if (pilot.state === 'SEATED_UNIT08') { togglePilotEmbark(); return; }
+      unit08.aiActive = !unit08.aiActive;
+      updateHUD();
+      showToast(unit08.aiActive ? '🥚 Colosso UNIT-08: Combate Autônomo ATIVO!' : '🥚 Colosso UNIT-08: Parado (modo inspeção de escala)');
+    });
+    btnCtrlPilot.addEventListener('click', () => { ensureAudio(); selectUnit('PILOT'); });
+    btnCtrlMech.addEventListener('click', () => { ensureAudio(); selectUnit('MECH'); });
+    btnEmbark.addEventListener('click', togglePilotEmbark);
+    btnCabin.addEventListener('click', toggleCabinOpen);
+    btnReset.addEventListener('click', respawnBoth);
+    btnGatling.addEventListener('click', fireGatlingBurst);
+    btnMissiles.addEventListener('click', fireMissileSalvo);
+    btnSmoke.addEventListener('click', fireSmokeScreen);
+    btnJump.addEventListener('click', triggerHeavyJump);
+    btnSiege.addEventListener('click', () => { ensureAudio(); tank.siegeMode = !tank.siegeMode; updateHUD(); });
+    btnTurretL.addEventListener('pointerdown', () => { hudTurretDir = 1; });
+    btnTurretR.addEventListener('pointerdown', () => { hudTurretDir = -1; });
+    window.addEventListener('pointerup', () => { hudTurretDir = 0; });
+    btnVariant.addEventListener('click', toggleArmorVariant);
+    btnHelmet.addEventListener('click', toggleHelmet);
+    btnKnife.addEventListener('click', toggleKnifeDraw);
+    camHeroBtn.addEventListener('click', () => setCam('hero'));
+    camBossBtn.addEventListener('click', () => setCam('boss'));
+    camWindowBtn.addEventListener('click', () => setCam('window'));
+    camPilotBtn.addEventListener('click', () => setCam('pilot'));
+    camFreeBtn.addEventListener('click', () => setCam('free'));
+
+    // --- META QUEST 3S WEBXR (immersive-ar, 7.0cm/hum, ZERO DRIFT) ---
+    const reticleGroup = new THREE.Group();
+    reticleGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.00225, 12, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })));
+    reticleGroup.add(new THREE.Mesh(new THREE.RingGeometry(0.0045, 0.0070, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })));
+    reticleGroup.visible = false; scene.add(reticleGroup);
+
+    const leftLaserLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+    );
+    leftLaserLine.visible = false; scene.add(leftLaserLine);
+
+    let leftHitTestSource = null, leftInputSource = null;
+    const xrInput = { moveX: 0, moveY: 0, turretHeld: false, selectPrev: false, xPrev: false, yPrev: false, trigRPrev: false, gripRPrev: false, aPrev: false, bPrev: false };
+
+    btnXr.addEventListener('click', () => {
+      ensureAudio();
+      if (!navigator.xr) { showToast('WebXR indisponível neste navegador. Abra no Meta Quest 3S!'); return; }
+      const curSession = renderer.xr.getSession();
+      if (curSession) { curSession.end(); return; }
+      navigator.xr.requestSession('immersive-ar', {
+        requiredFeatures: ['local-floor'],
+        optionalFeatures: ['hit-test', 'dom-overlay'],
+        domOverlay: { root: document.body }
+      }).then((session) => {
+        renderer.xr.setReferenceSpaceType('local-floor');
+        renderer.xr.setSession(session);
+        xrState.isAR = true;
+        scene.background = null; scene.fog = null;
+        studioGroup.visible = false; arShadowPlane.visible = true;
+        worldRoot.scale.setScalar(AR_WORLD_SCALE);
+        worldRoot.position.set(0, 0, -0.78);
+        if (tank.cockpitLight) { tank.cockpitLight.distance = 3.0 * AR_WORLD_SCALE; tank.cockpitLight.intensity = 0.45; }
+        btnXr.textContent = '❌ Sair AR';
+
+        session.addEventListener('end', () => {
+          xrState.isAR = false; leftHitTestSource = null; leftInputSource = null;
+          reticleGroup.visible = false; leftLaserLine.visible = false;
+          studioGroup.visible = true; arShadowPlane.visible = false;
+          worldRoot.scale.setScalar(1); worldRoot.position.set(0, 0, 0);
+          if (tank.cockpitLight) { tank.cockpitLight.distance = 3.0; tank.cockpitLight.intensity = 1.5; }
+          scene.background = darkBg;
+          btnXr.textContent = '🥽 AR (Quest 3S)';
+        });
+      }).catch(err => showToast('Erro AR: ' + (err?.message || 'verifique permissões')));
+    });
+
+    function updateQuestControllers(frame) {
+      const session = renderer.xr.getSession();
+      if (!session || !frame) return;
+      const refSpace = renderer.xr.getReferenceSpace();
+      if (!refSpace) return;
+      xrInput.moveX = 0; xrInput.moveY = 0; xrInput.turretHeld = false;
+
+      for (const source of session.inputSources) {
+        const gp = source.gamepad;
+        if (source.handedness === 'left') {
+          if (DISABLE_LEFT_THUMBSTICK) { /* Analógico esquerdo 100% bloqueado */ }
+          if (leftInputSource !== source) {
+            leftInputSource = source;
+            if (session.requestHitTestSource && source.targetRaySpace) {
+              session.requestHitTestSource({ space: source.targetRaySpace }).then(src => { leftHitTestSource = src; }).catch(() => {});
+            }
+          }
+          const rayPose = source.targetRaySpace ? frame.getPose(source.targetRaySpace, refSpace) : null;
+          if (rayPose) {
+            leftLaserLine.visible = true;
+            leftLaserLine.position.set(rayPose.transform.position.x, rayPose.transform.position.y, rayPose.transform.position.z);
+            leftLaserLine.quaternion.set(rayPose.transform.orientation.x, rayPose.transform.orientation.y, rayPose.transform.orientation.z, rayPose.transform.orientation.w);
+            leftLaserLine.scale.set(1, 1, 1.8);
+          }
+          if (gp) {
+            const trig = !!(gp.buttons[0] && gp.buttons[0].pressed);
+            const btnX = !!(gp.buttons[4] && gp.buttons[4].pressed);
+            const btnY = !!(gp.buttons[5] && gp.buttons[5].pressed);
+            if (trig && !xrInput.selectPrev && rayPose) {
+              _vA.copy(leftLaserLine.position);
+              _vB.set(0, 0, -1).applyQuaternion(leftLaserLine.quaternion).normalize();
+              raycaster.set(_vA, _vB);
+              const targets = [tank.hitMesh, unit08.hitMesh];
+              if (pilot.state === 'OUTSIDE') targets.unshift(pilot.hitMesh);
+              const hits = raycaster.intersectObjects(targets, false);
+              if (hits.length > 0 && hits[0].object.userData.unit) selectUnit(hits[0].object.userData.unit);
+              else if (reticleGroup.visible) { worldRoot.position.copy(reticleGroup.position); showToast('📍 Cena posicionada no chão físico!'); }
+            }
+            if (btnX && !xrInput.xPrev) {
+              if (pilot.state === 'SEATED' || pilot.state === 'SEATED_UNIT08') togglePilotEmbark();
+              else toggleKnifeDraw();
+            }
+            if (btnY && !xrInput.yPrev) {
+              if (activeUnit === 'MECH') triggerTitanfallDrop();
+              else toggleHelmet();
+            }
+            xrInput.selectPrev = trig; xrInput.xPrev = btnX; xrInput.yPrev = btnY;
+          }
+        } else if (source.handedness === 'right' && gp) {
+          const ax = gp.axes[2] || 0, ay = gp.axes[3] || 0;
+          if (Math.hypot(ax, ay) > 0.14) { xrInput.moveX = ax; xrInput.moveY = ay; }
+          const trigR = !!(gp.buttons[0] && gp.buttons[0].pressed);
+          const gripR = !!(gp.buttons[1] && gp.buttons[1].pressed);
+          const btnA  = !!(gp.buttons[4] && gp.buttons[4].pressed);
+          const btnB  = !!(gp.buttons[5] && gp.buttons[5].pressed);
+
+          if (trigR && !xrInput.trigRPrev) triggerPrimaryAction();
+          if (gripR && !xrInput.gripRPrev) {
+            if (activeUnit === 'MECH') { activeMechWeapon = (activeMechWeapon + 1) % 3; showToast(`🎯 Arma: ${['Gatling 30mm', '12x Mísseis', 'Fumaça'][activeMechWeapon]}`); }
+            else { pilot.crouching = !pilot.crouching; updateHUD(); }
+          }
+          if (btnA && !xrInput.aPrev) triggerHeavyJump();
+          if (activeUnit === 'MECH') xrInput.turretHeld = btnB;
+          else if (btnB && !xrInput.bPrev) togglePilotEmbark();
+
+          xrInput.trigRPrev = trigR; xrInput.gripRPrev = gripR; xrInput.aPrev = btnA; xrInput.bPrev = btnB;
+        }
+      }
+
+      if (leftHitTestSource) {
+        const res = frame.getHitTestResults(leftHitTestSource);
+        if (res.length > 0) {
+          const pose = res[0].getPose(refSpace);
+          if (pose) {
+            reticleGroup.visible = true;
+            reticleGroup.position.set(pose.transform.position.x, pose.transform.position.y, pose.transform.position.z);
+            leftLaserLine.scale.set(1, 1, Math.max(0.05, leftLaserLine.position.distanceTo(reticleGroup.position)));
+          }
+        } else reticleGroup.visible = false;
+      }
+    }
+
+    // =========================================================================
+    // 9. ATUALIZAÇÃO DO C2-TANK V1 (TITANFALL, PULO, CORRIDA & DANO ESTRUTURAL)
+    // =========================================================================
+    function updateC2Tank(dt, time) {
+      const isControlled = activeUnit === 'MECH' && pilot.state !== 'CLIMB_TANK' && pilot.state !== 'CLIMB_OUT_TANK';
+      tank.selRing.visible = activeUnit === 'MECH';
+
+      // Flash metálico de dano estrutural & fumaça de avaria quando HP < 55%
+      if (tank.hitFlashTimer > 0) {
+        tank.hitFlashTimer -= dt;
+        MAT.tanPrimary.emissive.setHex(0x991b1b);
+        MAT.tanPrimary.emissiveIntensity = 0.55;
+      } else {
+        MAT.tanPrimary.emissive.setHex(0x000000);
+        MAT.tanPrimary.emissiveIntensity = 0;
+      }
+      if (tank.hp < tank.maxHp * 0.55) {
+        tank.smokeDamageTimer -= dt;
+        if (tank.smokeDamageTimer <= 0) {
+          tank.smokeDamageTimer = 0.24;
+          _vA.set((Math.random() - 0.5) * 1.4, 2.4, (Math.random() - 0.5) * 1.2).add(tank.root.position);
+          spawnPuff(_vA, tank.hp < tank.maxHp * 0.25 ? 0xf97316 : 0x3f3f46, 0.72, 1.5, 0.78);
+        }
+      }
+
+      if (pilot.state !== 'CLIMB_TANK' && pilot.state !== 'CLIMB_OUT_TANK' && tank.autoCloseTimer > 0) {
+        tank.autoCloseTimer -= dt;
+        if (tank.autoCloseTimer <= 0 && tank.cabinOpen) { tank.cabinOpen = false; playHydraulicCabin(false); updateHUD(); }
+      }
+
+      tank.cabinAnim = THREE.MathUtils.lerp(tank.cabinAnim, tank.cabinOpen ? 1 : 0, Math.min(1, dt * 4.8));
+      tank.cabinHatch.rotation.x = -tank.cabinAnim * 1.85;
+      tank.siegeAnim = THREE.MathUtils.lerp(tank.siegeAnim, tank.siegeMode ? 1 : 0, Math.min(1, dt * 4.5));
+      const sg = tank.siegeAnim;
+
+      // Rotação 360° da Torre
+      let turretTurn = hudTurretDir;
+      if (keys['KeyJ'] || (activeUnit === 'MECH' && keys['KeyQ']) || xrInput.turretHeld) turretTurn += 1;
+      if (keys['KeyL'] || (activeUnit === 'MECH' && keys['KeyE'])) turretTurn -= 1;
+      if (turretTurn !== 0) tank.turretAngle += turretTurn * 1.65 * dt;
+      tank.turretYaw.rotation.y = tank.turretAngle;
+      tank.gatlingYaw.rotation.y = Math.sin(tank.turretAngle) * 0.45;
+
+      // Física vertical (Titanfall Drop + Pulo Pesado + Compressão Hidráulica)
+      let thrustOn = false;
+      if (tank.jumpWindup > 0) {
+        tank.jumpWindup -= dt;
+        tank.landCompression = THREE.MathUtils.lerp(tank.landCompression, 0.75, Math.min(1, dt * 18));
+        if (tank.jumpWindup <= 0) {
+          tank.vy = 11.2; tank.grounded = false;
+          playThrusterBurst(0.48);
+          spawnShockwaveAndDust(tank.root.position, false);
+        }
+      }
+
+      if (!tank.grounded) {
+        const grav = tank.isDropping ? 34.0 : 21.0;
+        tank.vy -= grav * dt;
+        tank.root.position.y += tank.vy * dt;
+        thrustOn = tank.vy > 1.0 || (tank.isDropping && tank.root.position.y < 8.5);
+        if (tank.root.position.y <= 0) {
+          tank.root.position.y = 0;
+          const wasDrop = tank.isDropping;
+          tank.vy = 0; tank.grounded = true; tank.isDropping = false;
+          tank.landCompression = wasDrop ? 1.15 : 0.78;
+          tank.landCompVel = 0;
+          playTitanImpactSound(wasDrop);
+          spawnShockwaveAndDust(tank.root.position, wasDrop);
+        }
+      } else if (tank.jumpWindup <= 0) {
+        tank.landCompVel += ((-tank.landCompression) * 34.0 - tank.landCompVel * 6.5) * dt;
+        tank.landCompression += tank.landCompVel * dt;
+      }
+
+      tank.thrusterFlames.forEach(f => {
+        f.visible = thrustOn;
+        if (thrustOn) f.scale.set(0.9 + Math.random() * 0.25, 0.8 + Math.random() * 0.55, 0.9 + Math.random() * 0.25);
+      });
+
+      // Locomoção + Corrida Aracnídea Pesada
+      let inX = 0, inY = 0;
+      if (isControlled && !tank.siegeMode && !tank.isDropping) {
+        inX = xrInput.moveX; inY = xrInput.moveY;
+        if (keys['KeyW'] || keys['ArrowUp']) inY -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) inY += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) inX -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) inX += 1;
+      }
+
+      const inputMag = Math.min(1, Math.hypot(inX, inY));
+      const wantsSprint = isControlled && (!!keys['ShiftLeft'] || !!keys['ShiftRight'] || inputMag > 0.90);
+      if (inputMag > 0.06) {
+        camera.getWorldDirection(_vCamFwd); _vCamFwd.y = 0;
+        if (_vCamFwd.lengthSq() < 1e-4) _vCamFwd.set(0, 0, -1);
+        _vCamFwd.normalize();
+        _vCamRight.set(-_vCamFwd.z, 0, _vCamFwd.x);
+        _vMoveDir.set(0, 0, 0).addScaledVector(_vCamFwd, -inY).addScaledVector(_vCamRight, inX).normalize();
+        const desiredYaw = Math.atan2(_vMoveDir.x, _vMoveDir.z);
+        let diff = desiredYaw - tank.root.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
+        tank.root.rotation.y += diff * Math.min(1, dt * (wantsSprint ? 4.8 : 3.4));
+        const maxSpd = wantsSprint ? 6.4 : 2.75;
+        tank.speed = THREE.MathUtils.lerp(tank.speed, maxSpd * inputMag, Math.min(1, dt * 4.5));
+        tank.root.position.x = THREE.MathUtils.clamp(tank.root.position.x + Math.sin(tank.root.rotation.y) * tank.speed * dt, -ARENA_LIMIT, ARENA_LIMIT);
+        tank.root.position.z = THREE.MathUtils.clamp(tank.root.position.z + Math.cos(tank.root.rotation.y) * tank.speed * dt, -ARENA_LIMIT, ARENA_LIMIT);
+      } else {
+        tank.speed = THREE.MathUtils.lerp(tank.speed, 0, Math.min(1, dt * 6.0));
+      }
+
+      tank.joyLeft.rotation.x = THREE.MathUtils.lerp(tank.joyLeft.rotation.x, -inY * 0.35, Math.min(1, dt * 8));
+      tank.joyRight.rotation.z = THREE.MathUtils.lerp(tank.joyRight.rotation.z, -inX * 0.35, Math.min(1, dt * 8));
+
+      const walkRatio = Math.min(1, tank.speed / 2.6) * (1 - sg);
+      const runRatio = THREE.MathUtils.clamp((tank.speed - 2.6) / 3.6, 0, 1);
+
+      if (tank.grounded && walkRatio > 0.05) {
+        tank.walkPhase += dt * (4.2 + tank.speed * 1.65);
+        const sign = Math.sin(tank.walkPhase) >= 0 ? 1 : -1;
+        if (sign !== tank.lastStepSign) {
+          tank.lastStepSign = sign;
+          playTitanImpactSound(false);
+          const groupIdx = sign > 0 ? 0 : 1;
+          tank.legs.forEach(leg => {
+            if (leg.tripod === groupIdx) {
+              leg.footTip.getWorldPosition(_vA); worldRoot.worldToLocal(_vA);
+              spawnPuff(_vA, 0x8d8575, 0.50 + runRatio * 0.42, 0.45 + runRatio * 0.45, 0.44);
+            }
+          });
+        }
+      }
+
+      const comp = Math.max(0, tank.landCompression);
+      const idleHum = Math.sin(time * 2.2) * 0.018 * (1 - sg);
+      const walkBob = Math.abs(Math.sin(tank.walkPhase)) * (0.075 * walkRatio + 0.095 * runRatio);
+      tank.chassis.position.y = tank.chassisBaseY - sg * 0.54 - comp * 0.68 + walkBob + idleHum;
+      tank.chassis.rotation.x = walkRatio * 0.04 + runRatio * 0.14 + (tank.grounded ? 0 : -tank.vy * 0.015);
+
+      for (let i = 0; i < tank.legs.length; i++) {
+        const leg = tank.legs[i];
+        if (!tank.grounded) {
+          leg.hipYaw.rotation.y = THREE.MathUtils.lerp(leg.hipYaw.rotation.y, 0, Math.min(1, dt * 6));
+          leg.femur.rotation.z = THREE.MathUtils.lerp(leg.femur.rotation.z, leg.baseFemurZ - 0.35, Math.min(1, dt * 6));
+          leg.tibia.rotation.z = THREE.MathUtils.lerp(leg.tibia.rotation.z, leg.baseTibiaZ + 0.25, Math.min(1, dt * 6));
+          leg.foot.rotation.z  = THREE.MathUtils.lerp(leg.foot.rotation.z, leg.baseFootZ + 0.10, Math.min(1, dt * 6));
+        } else {
+          const ph = tank.walkPhase + (leg.tripod === 0 ? 0 : Math.PI);
+          const swing = Math.sin(ph) * (walkRatio + runRatio * 0.55);
+          const lift = Math.max(0, Math.cos(ph)) * (walkRatio + runRatio * 0.45);
+          leg.hipYaw.rotation.y = swing * 0.32;
+          leg.femur.rotation.z = leg.baseFemurZ + lift * 0.38 + sg * 0.46 + comp * 0.52;
+          leg.tibia.rotation.z = leg.baseTibiaZ - lift * 0.26 - sg * 0.16 - comp * 0.20;
+          leg.foot.rotation.z  = leg.baseFootZ  - lift * 0.12 - sg * 0.30 - comp * 0.32;
+        }
+      }
+
+      if (tank.gatlingBurstLeft > 0) {
+        tank.gatlingCooldown -= dt;
+        if (tank.gatlingCooldown <= 0) {
+          playGatlingShot(); tank.gatlingSpin = 28.0;
+          tank.gatlingFlash.visible = true; setTimeout(() => { tank.gatlingFlash.visible = false; }, 45);
+          tank.gatlingMuzzle.getWorldPosition(_vA); tank.gatlingMuzzle.getWorldQuaternion(_qA); worldRoot.worldToLocal(_vA);
+          const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(_qA).normalize();
+          const tr = new THREE.Mesh(geoTracer, MAT.muzzleFlash);
+          tr.position.copy(_vA); tr.lookAt(_vB.copy(_vA).add(dir)); worldRoot.add(tr);
+          projectiles.push({ mesh: tr, vel: dir.multiplyScalar(50), type: 'gatling', life: 0, maxLife: 0.72 });
+          tank.gatlingBurstLeft--; tank.gatlingCooldown = 0.075;
+        }
+      }
+      tank.gatlingSpin = THREE.MathUtils.lerp(tank.gatlingSpin, 0, Math.min(1, dt * 4.0));
+      tank.gatlingBarrels.rotation.z += tank.gatlingSpin * dt;
+
+      if (tank.missileQueue > 0) {
+        tank.missileTimer -= dt;
+        if (tank.missileTimer <= 0) {
+          const idx = 12 - tank.missileQueue;
+          playMissileLaunch();
+          const mz = tank.missileMuzzles[idx % tank.missileMuzzles.length];
+          mz.getWorldPosition(_vA); mz.getWorldQuaternion(_qA); worldRoot.worldToLocal(_vA);
+          const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(_qA).normalize();
+          const vel = fwd.multiplyScalar(19.5); vel.y += 4.2 + (idx % 3) * 0.8;
+          spawnPuff(_vA, 0xd1d5db, 0.72, 0.5, 0.45);
+          const ms = new THREE.Mesh(geoMissile, MAT.warheadRed);
+          ms.position.copy(_vA); ms.lookAt(_vB.copy(_vA).add(vel)); worldRoot.add(ms);
+          projectiles.push({ mesh: ms, vel, type: 'missile', life: 0, maxLife: 1.45, smokeTimer: 0 });
+          tank.missileQueue--; tank.missileTimer = 0.09;
+        }
+      }
+
+      updateReactorAudio(Math.min(1, tank.speed / 5.5), isControlled);
+    }
+
+    // =========================================================================
+    // 10. ESCALADA REALISTA DE PAREDE / MONTANHA & BIOMECÂNICA DO PILOTO
+    // =========================================================================
+    function animateRockClimbingPose(c, progress, cycles, dt, isMantling = false) {
+      if (isMantling) {
+        c.pelvis.position.set(0, 0.44, 0);
+        c.pelvis.rotation.set(0.32, 0, 0);
+        c.lowerSpine.rotation.set(0.38, 0, 0);
+        c.midSpine.rotation.set(0.18, 0, 0);
+        c.head.rotation.set(-0.32, 0, 0);
+        c.leftArm.shoulder.rotation.set(-1.35, 0, 0.28); c.leftArm.elbow.rotation.set(-0.85, 0, 0);
+        c.rightArm.shoulder.rotation.set(-1.35, 0, -0.28); c.rightArm.elbow.rotation.set(-0.85, 0, 0);
+        c.leftLeg.hip.rotation.set(-1.15, 0, 0.30); c.leftLeg.knee.rotation.set(1.42, 0, 0);
+        c.rightLeg.hip.rotation.set(-0.55, 0, -0.22); c.rightLeg.knee.rotation.set(0.95, 0, 0);
+        applyFingerPose(c.leftArm, 'grip', dt);
+        applyFingerPose(c.rightArm, 'grip', dt);
+        return;
+      }
+
+      const phase = progress * cycles * Math.PI * 2;
+      const stepIndex = Math.floor(progress * cycles * 2);
+      if (stepIndex !== c.lastGripStep) {
+        c.lastGripStep = stepIndex;
+        playClimbGripSound(stepIndex % 2 === 0);
+        _vA.copy(c.root.position); _vA.y += 0.45;
+        spawnPuff(_vA, 0x9ca3af, 0.18, 0.4, 0.30);
+      }
+
+      const sL = Math.sin(phase);
+      const sR = Math.sin(phase + Math.PI);
+      const pullL = Math.max(0, sL);
+      const pullR = Math.max(0, sR);
+
+      c.pelvis.position.set(sL * 0.048, 0.48 + Math.abs(Math.cos(phase)) * 0.035, 0);
+      c.pelvis.rotation.set(0.14, 0, -sL * 0.14);
+      c.lowerSpine.rotation.set(0.16, 0, 0);
+      c.midSpine.rotation.set(0.05, sL * 0.28, 0);
+      c.head.rotation.set(-0.58, -sL * 0.16, 0);
+
+      c.leftArm.shoulder.rotation.set(-1.35 - pullL * 1.48, 0.14 * pullL, 0.26 + pullL * 0.14);
+      c.leftArm.elbow.rotation.set(-1.45 + pullL * 1.15, 0, 0);
+      c.rightArm.shoulder.rotation.set(-1.35 - pullR * 1.48, -0.14 * pullR, -0.26 - pullR * 0.14);
+      c.rightArm.elbow.rotation.set(-1.45 + pullR * 1.15, 0, 0);
+
+      c.leftLeg.hip.rotation.set(-0.35 - pullR * 1.05, 0, 0.26 + pullR * 0.22);
+      c.leftLeg.knee.rotation.set(0.55 + pullR * 1.15, 0, 0);
+      c.rightLeg.hip.rotation.set(-0.35 - pullL * 1.05, 0, -0.26 - pullL * 0.22);
+      c.rightLeg.knee.rotation.set(0.55 + pullL * 1.15, 0, 0);
+
+      applyFingerPose(c.leftArm, pullL > 0.65 ? 'open' : 'grip', dt);
+      applyFingerPose(c.rightArm, pullR > 0.65 ? 'open' : 'grip', dt);
+    }
+
+    function sampleClimbCurve(points, rawT, cycles, outPos) {
+      const steppedT = THREE.MathUtils.clamp(rawT - Math.sin(rawT * cycles * Math.PI * 2) / (cycles * Math.PI * 4.5), 0, 1);
+      const scaled = steppedT * (points.length - 1);
+      const idx = Math.min(points.length - 2, Math.floor(scaled));
+      const frac = scaled - idx;
+      outPos.lerpVectors(points[idx], points[idx + 1], frac);
+      return steppedT;
+    }
+
+    function updatePilot(dt, time) {
+      const c = pilot;
+      if (c.slashTimer > 0) c.slashTimer = Math.max(0, c.slashTimer - dt);
+      if (c.comboResetTimer > 0) { c.comboResetTimer -= dt; if (c.comboResetTimer <= 0) c.comboIndex = 0; }
+      MAT.glowCyan.emissiveIntensity = 1.9 + Math.sin(time * 3.0) * 0.35 + (c.slashTimer > 0 ? 1.2 : 0);
+
+      if (c.hitFlashTimer > 0) {
+        c.hitFlashTimer -= dt;
+        MAT.armorPrimary.emissive.setHex(0xb91c1c);
+        MAT.armorPrimary.emissiveIntensity = 0.7;
+      } else {
+        MAT.armorPrimary.emissive.setHex(0x000000);
+        MAT.armorPrimary.emissiveIntensity = 0;
+      }
+      if (c.regenDelay > 0) c.regenDelay -= dt;
+      else if (c.hp < c.maxHp) { c.hp = Math.min(c.maxHp, c.hp + 8 * dt); updateHUD(); }
+
+      let promptMsg = '';
+      tank.entryRing.visible = false;
+      unit08.entryRing.visible = false;
+      if (activeUnit === 'PILOT' && c.state === 'OUTSIDE') {
+        const dTank = c.root.position.distanceTo(tank.root.position);
+        const dBoss = c.root.position.distanceTo(unit08.root.position);
+        if (dBoss < 8.6 && dBoss <= dTank + 2.0) {
+          unit08.entryRing.visible = true;
+          promptMsg = '🧗 Perto do COLOSSO UNIT-08 — Aperte [E] (ou B Dir.) para ESCALAR até o topo e INVADIR!';
+        } else if (dTank < 5.6) {
+          tank.entryRing.visible = true;
+          promptMsg = '🧗 Perto do C2-TANK — Aperte [E] (ou B Dir.) para ESCALAR pelas pernas até a cabine!';
+        }
+      }
+      if (promptMsg) contextPrompt.textContent = promptMsg;
+      contextPrompt.classList.toggle('visible', !!promptMsg);
+
+      if (c.state === 'SEATED') {
+        c.selRing.visible = false;
+        c.pelvis.position.set(0, 0.38, 0); c.pelvis.rotation.set(0, 0, 0); c.lowerSpine.rotation.set(0.12, 0, 0);
+        c.midSpine.rotation.set(0, 0, 0); c.head.rotation.set(0, Math.sin(time * 1.4) * 0.24, 0);
+        c.leftLeg.hip.rotation.set(-1.38, 0, 0); c.leftLeg.knee.rotation.set(1.38, 0, 0);
+        c.rightLeg.hip.rotation.set(-1.38, 0, 0); c.rightLeg.knee.rotation.set(1.38, 0, 0);
+        c.leftArm.shoulder.rotation.set(-0.92, 0, 0.10); c.leftArm.elbow.rotation.set(-0.56, 0, 0);
+        c.rightArm.shoulder.rotation.set(-0.92, 0, -0.10); c.rightArm.elbow.rotation.set(-0.56, 0, 0);
+        applyFingerPose(c.leftArm, 'grip', dt); applyFingerPose(c.rightArm, 'grip', dt);
+        return;
+      }
+
+      if (c.state === 'SEATED_UNIT08') {
+        c.selRing.visible = false; c.root.visible = false;
+        return;
+      }
+
+      // Escalada passo-a-passo pelas pernas do C2-TANK V1
+      if (c.state === 'CLIMB_TANK') {
+        c.selRing.visible = false;
+        c.climbT += dt * 0.24;
+        const rawT = THREE.MathUtils.clamp(c.climbT, 0, 1);
+        const ty = tank.root.rotation.y, tp = tank.root.position;
+        tank.pilotSocket.updateWorldMatrix(true, false);
+        const seatLocal = worldRoot.worldToLocal(new THREE.Vector3().setFromMatrixPosition(tank.pilotSocket.matrixWorld));
+
+        const pts = [
+          c.climbStart.clone(),
+          new THREE.Vector3(2.05, 0.35, 1.95).applyAxisAngle(_vUp, ty).add(tp),
+          new THREE.Vector3(1.55, 1.45, 1.42).applyAxisAngle(_vUp, ty).add(tp),
+          new THREE.Vector3(0.85, 2.35, 1.25).applyAxisAngle(_vUp, ty).add(tp),
+          new THREE.Vector3(0.15, 2.95, 0.85).applyAxisAngle(_vUp, ty).add(tp),
+          seatLocal
+        ];
+        sampleClimbCurve(pts, rawT, 4.5, c.root.position);
+        const wallYaw = Math.atan2(tp.x - c.root.position.x, tp.z - c.root.position.z);
+        c.root.rotation.y = rawT > 0.86 ? (ty + tank.turretAngle) : wallYaw;
+        animateRockClimbingPose(c, rawT, 4.5, dt, rawT > 0.78);
+
+        if (rawT >= 1) {
+          tank.pilotSocket.add(c.root);
+          c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0, 0);
+          c.root.scale.setScalar(HUMAN_SCALE * 0.72);
+          c.state = 'SEATED'; activeUnit = 'MECH'; tank.autoCloseTimer = 0.9;
+          showToast('✅ Piloto escalou o C2-TANK e assumiu o cockpit!');
+          updateHUD();
+        }
+        return;
+      }
+
+      // Escalada épica do Colosso UNIT-08 até a escotilha quadrada do topo!
+      if (c.state === 'CLIMB_UNIT08') {
+        c.selRing.visible = false;
+        c.climbT += dt * 0.135;
+        const rawT = THREE.MathUtils.clamp(c.climbT, 0, 1);
+
+        if (rawT > 0.68 && !unit08.topHatchOpen) {
+          unit08.topHatchOpen = true;
+          playHydraulicCabin(true);
+          showToast('🔓 Escotilha superior do UNIT-08 destravada — invadindo por cima!');
+        }
+
+        const by = unit08.root.rotation.y, bp = unit08.root.position;
+        unit08.topHatchEntrySocket.updateWorldMatrix(true, false);
+        const hatchTop = worldRoot.worldToLocal(new THREE.Vector3().setFromMatrixPosition(unit08.topHatchEntrySocket.matrixWorld));
+        const hatchInside = hatchTop.clone(); hatchInside.y -= 1.35;
+
+        const pts = [
+          c.climbStart.clone(),
+          new THREE.Vector3(3.15, 0.95, 3.85).applyAxisAngle(_vUp, by).add(bp),
+          new THREE.Vector3(3.55, 3.25, 3.10).applyAxisAngle(_vUp, by).add(bp),
+          new THREE.Vector3(3.75, 6.20, 2.75).applyAxisAngle(_vUp, by).add(bp),
+          new THREE.Vector3(3.15, 9.60, 2.35).applyAxisAngle(_vUp, by).add(bp),
+          new THREE.Vector3(1.75, 12.60, 1.35).applyAxisAngle(_vUp, by).add(bp),
+          hatchTop.clone().add(new THREE.Vector3(0, 0.35, 0)),
+          hatchInside
+        ];
+        sampleClimbCurve(pts, rawT, 9.0, c.root.position);
+        c.root.rotation.y = Math.atan2(bp.x - c.root.position.x, bp.z - c.root.position.z);
+        const hullTilt = rawT < 0.45 ? -0.18 : rawT < 0.85 ? 0.38 : 0.12;
+        c.root.rotation.x = THREE.MathUtils.lerp(c.root.rotation.x, hullTilt, Math.min(1, dt * 6));
+        animateRockClimbingPose(c, rawT, 9.0, dt, rawT > 0.80);
+
+        if (rawT >= 1) {
+          c.root.rotation.x = 0; c.root.visible = false;
+          c.state = 'SEATED_UNIT08';
+          unit08.aiActive = false; unit08.topHatchOpen = false;
+          playHydraulicCabin(false);
+          activeUnit = 'UNIT08';
+          showToast('🥚 COLOSSO UNIT-08 INVADIDO! Agora VOCÊ controla o gigante! (WASD anda • F atira • E sai)');
+          updateHUD();
+        }
+        return;
+      }
+
+      if (c.state === 'CLIMB_OUT_TANK' || c.state === 'EXIT_UNIT08') {
+        c.selRing.visible = false;
+        const isBigExit = c.state === 'EXIT_UNIT08';
+        c.climbT += dt * (isBigExit ? 0.62 : 1.05);
+        const t = THREE.MathUtils.clamp(c.climbT, 0, 1);
+        c.root.position.lerpVectors(c.climbStart, c.climbEnd, t);
+        c.root.position.y = Math.max(0, c.root.position.y + Math.sin(t * Math.PI) * (isBigExit ? 2.4 : 1.15));
+        c.root.rotation.y = isBigExit ? unit08.root.rotation.y : tank.root.rotation.y;
+        c.leftLeg.hip.rotation.set(-0.55, 0, 0); c.leftLeg.knee.rotation.set(0.95, 0, 0);
+        c.rightLeg.hip.rotation.set(-0.35, 0, 0); c.rightLeg.knee.rotation.set(0.75, 0, 0);
+        if (t >= 1) {
+          c.root.position.y = 0; c.root.rotation.x = 0; c.state = 'OUTSIDE'; activeUnit = 'PILOT';
+          if (isBigExit) { unit08.topHatchOpen = false; spawnShockwaveAndDust(c.root.position, false); }
+          else tank.autoCloseTimer = 0.9;
+          playPilotStep(true);
+          showToast(isBigExit ? '🪂 Piloto aterrissou do topo do Colosso UNIT-08!' : '🪖 Piloto desembarcou do C2-TANK!');
+          updateHUD();
+        }
+        return;
+      }
+
+      // Locomoção livre do Piloto no chão
+      const isCtrl = activeUnit === 'PILOT';
+      c.selRing.visible = isCtrl;
+
+      if (c.grounded) c.coyoteTimer = 0.13; else c.coyoteTimer = Math.max(0, c.coyoteTimer - dt);
+      if (c.jumpBufferTimer > 0) {
+        c.jumpBufferTimer = Math.max(0, c.jumpBufferTimer - dt);
+        if (c.coyoteTimer > 0) { c.vy = 3.85; c.grounded = false; c.coyoteTimer = 0; c.jumpBufferTimer = 0; c.crouching = false; }
+      }
+      if (!c.grounded) {
+        c.vy -= 11.4 * dt; c.root.position.y += c.vy * dt;
+        if (c.root.position.y <= 0) { c.root.position.y = 0; c.vy = 0; c.grounded = true; c.landSquash = 0.14; playPilotStep(true); }
+      }
+      c.landSquash = THREE.MathUtils.lerp(c.landSquash, 0, Math.min(1, dt * 11));
+
+      let moveX = 0, moveZ = 0;
+      if (isCtrl) {
+        const kX = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+        const kZ = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
+        const rawX = kX !== 0 ? kX : xrInput.moveX, rawZ = kZ !== 0 ? kZ : xrInput.moveY;
+        const mag = Math.min(1, Math.hypot(rawX, rawZ));
+        if (mag > 0.06) {
+          camera.getWorldDirection(_vA); _vA.y = 0;
+          if (_vA.lengthSq() < 1e-4) _vA.set(0, 0, -1); _vA.normalize();
+          _vB.crossVectors(_vA, _vUp).normalize();
+          _vC.set(0, 0, 0).addScaledVector(_vB, rawX).addScaledVector(_vA, -rawZ).normalize();
+          const wantsSprint = !c.crouching && (!!keys['ShiftLeft'] || !!keys['ShiftRight'] || mag > 0.88);
+          const spd = c.crouching ? 1.15 : (wantsSprint ? 4.0 : 2.1 * mag);
+          moveX = _vC.x * spd; moveZ = _vC.z * spd;
+        }
+      }
+
+      _vD.subVectors(c.root.position, tank.root.position); _vD.y = 0;
+      const dm = _vD.length();
+      if (dm < 2.25 && dm > 0.001) { _vD.normalize(); moveX += _vD.x * (2.25 - dm) * 4.0; moveZ += _vD.z * (2.25 - dm) * 4.0; }
+
+      _vD.subVectors(c.root.position, unit08.root.position); _vD.y = 0;
+      const db = _vD.length();
+      if (db < 4.8 && db > 0.001) { _vD.normalize(); moveX += _vD.x * (4.8 - db) * 3.5; moveZ += _vD.z * (4.8 - db) * 3.5; }
+
+      c.vel.x = THREE.MathUtils.lerp(c.vel.x, moveX, Math.min(1, dt * 11));
+      c.vel.z = THREE.MathUtils.lerp(c.vel.z, moveZ, Math.min(1, dt * 11));
+      c.root.position.x = THREE.MathUtils.clamp(c.root.position.x + c.vel.x * dt, -ARENA_LIMIT, ARENA_LIMIT);
+      c.root.position.z = THREE.MathUtils.clamp(c.root.position.z + c.vel.z * dt, -ARENA_LIMIT, ARENA_LIMIT);
+
+      const speed = Math.hypot(c.vel.x, c.vel.z);
+      let turnBank = 0;
+      if (speed > 0.14) {
+        const targetYaw = Math.atan2(c.vel.x, c.vel.z);
+        let diff = targetYaw - c.root.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
+        c.root.rotation.y += diff * Math.min(1, dt * 12);
+        turnBank = THREE.MathUtils.clamp(-diff * 0.25 * (speed / 4.0), -0.14, 0.14);
+      }
+
+      c.crouchBlend = THREE.MathUtils.lerp(c.crouchBlend, c.crouching ? 1 : 0, Math.min(1, dt * 10));
+      const walkRatio = THREE.MathUtils.clamp(speed / 2.1, 0, 1);
+      const runRatio = THREE.MathUtils.clamp((speed - 2.1) / 1.9, 0, 1);
+      c.walkPhase += dt * (2.2 + walkRatio * 7.2 + runRatio * 4.5);
+      const sL = Math.sin(c.walkPhase), sR = Math.sin(c.walkPhase + Math.PI);
+
+      if (isCtrl && walkRatio > 0.28 && c.grounded) {
+        const sign = sL >= 0 ? 1 : -1;
+        if (sign !== c.lastStepSign) { c.lastStepSign = sign; playPilotStep(runRatio > 0.35); }
+      }
+
+      const slashP = c.slashTimer > 0 ? Math.sin((c.slashTimer / 0.30) * Math.PI) : 0;
+      const bob = walkRatio > 0.05 ? Math.abs(Math.cos(c.walkPhase)) * (0.028 * walkRatio + 0.022 * runRatio) : Math.sin(time * 2.0) * 0.006;
+      c.pelvis.position.set(0, THREE.MathUtils.lerp(c.pelvis.position.y, 0.50 - c.crouchBlend * 0.14 + bob - c.landSquash, Math.min(1, dt * 14)), 0);
+      c.pelvis.rotation.set(0, 0, sL * (0.045 * walkRatio + 0.03 * runRatio) + turnBank);
+      c.lowerSpine.rotation.set(0.07 * walkRatio + 0.12 * runRatio + c.crouchBlend * 0.24, 0, 0);
+      c.midSpine.rotation.set(0, -sL * (0.08 * walkRatio + 0.06 * runRatio) + slashP * 0.40, 0);
+      c.head.rotation.set(0, (1 - walkRatio) * Math.sin(time * 0.85) * 0.16, 0);
+
+      if (!c.grounded) {
+        c.leftLeg.hip.rotation.set(-0.58, 0, 0); c.leftLeg.knee.rotation.set(0.95, 0, 0);
+        c.rightLeg.hip.rotation.set(-0.35, 0, 0); c.rightLeg.knee.rotation.set(0.72, 0, 0);
+      } else {
+        const legAmp = 0.65 * walkRatio + 0.38 * runRatio, kneeAmp = 0.78 * walkRatio + 0.45 * runRatio;
+        c.leftLeg.hip.rotation.set(sL * legAmp - c.crouchBlend * 0.68 - c.landSquash * 2.2, 0, 0);
+        c.leftLeg.knee.rotation.set(Math.max(0, -sL * kneeAmp) + c.crouchBlend * 1.08 + c.landSquash * 4.2, 0, 0);
+        c.rightLeg.hip.rotation.set(sR * legAmp - c.crouchBlend * 0.68 - c.landSquash * 2.2, 0, 0);
+        c.rightLeg.knee.rotation.set(Math.max(0, -sR * kneeAmp) + c.crouchBlend * 1.08 + c.landSquash * 4.2, 0, 0);
+      }
+
+      if (c.knifeDrawn) {
+        c.rightArm.shoulder.rotation.set(-0.62 - slashP * 1.55, slashP * 0.35, -0.14);
+        c.rightArm.elbow.rotation.set(-0.55 - slashP * 0.35, 0, 0);
+        c.leftArm.shoulder.rotation.set(sR * (0.52 * walkRatio + 0.32 * runRatio) - 0.18, 0, 0.12);
+        c.leftArm.elbow.rotation.set(-0.28 - 0.30 * walkRatio, 0, 0);
+        applyFingerPose(c.rightArm, 'grip', dt); applyFingerPose(c.leftArm, 'open', dt);
+      } else {
+        c.leftArm.shoulder.rotation.set(sR * (0.55 * walkRatio + 0.35 * runRatio), 0, 0.08);
+        c.leftArm.elbow.rotation.set(-0.14 - 0.35 * walkRatio, 0, 0);
+        c.rightArm.shoulder.rotation.set(sL * (0.55 * walkRatio + 0.35 * runRatio), 0, -0.08);
+        c.rightArm.elbow.rotation.set(-0.14 - 0.35 * walkRatio, 0, 0);
+        applyFingerPose(c.leftArm, 'open', dt); applyFingerPose(c.rightArm, 'open', dt);
+      }
+    }
+
+    // =========================================================================
+    // 11. ATUALIZAÇÃO DO COLOSSO UNIT-08 (IA OU CONTROLADO PELO JOGADOR!)
+    // =========================================================================
+    function updateUnit08(dt, time) {
+      const b = unit08;
+      const isPlayerDriving = activeUnit === 'UNIT08' && pilot.state === 'SEATED_UNIT08';
+      b.selRing.visible = isPlayerDriving;
+
+      b.topHatchAnim = THREE.MathUtils.lerp(b.topHatchAnim, b.topHatchOpen ? 1 : 0, Math.min(1, dt * 4.5));
+      b.topHatchLid.rotation.x = -b.topHatchAnim * 1.95;
+
+      if (b.hitFlashTimer > 0) {
+        b.hitFlashTimer -= dt;
+        MAT.u08Shell.emissive.setHex(0x7c2d12); MAT.u08Shell.emissiveIntensity = 0.65;
+      } else {
+        MAT.u08Shell.emissive.setHex(0x000000); MAT.u08Shell.emissiveIntensity = 0;
+      }
+
+      b.steamTimer -= dt;
+      if (b.steamTimer <= 0) {
+        b.steamTimer = 2.6 + Math.random() * 2.4;
+        playColossusSteam();
+        b.steamVents.forEach(v => {
+          v.getWorldPosition(_vA); worldRoot.worldToLocal(_vA);
+          for (let i = 0; i < 4; i++) spawnPuff(_vA, 0xdbeafe, 0.62, 1.4, 0.72);
+        });
+      }
+
+      let desiredSpeed = 0, yawDiff = 0;
+      if (isPlayerDriving) {
+        let inX = xrInput.moveX, inY = xrInput.moveY;
+        if (keys['KeyW'] || keys['ArrowUp']) inY -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) inY += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) inX -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) inX += 1;
+        const mag = Math.min(1, Math.hypot(inX, inY));
+        if (mag > 0.06) {
+          camera.getWorldDirection(_vCamFwd); _vCamFwd.y = 0;
+          if (_vCamFwd.lengthSq() < 1e-4) _vCamFwd.set(0, 0, -1); _vCamFwd.normalize();
+          _vCamRight.set(-_vCamFwd.z, 0, _vCamFwd.x);
+          _vMoveDir.set(0, 0, 0).addScaledVector(_vCamFwd, -inY).addScaledVector(_vCamRight, inX).normalize();
+          const desiredYaw = Math.atan2(_vMoveDir.x, _vMoveDir.z);
+          yawDiff = desiredYaw - b.root.rotation.y;
+          while (yawDiff > Math.PI) yawDiff -= Math.PI * 2; while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+          b.root.rotation.y += yawDiff * Math.min(1, dt * 2.2);
+          desiredSpeed = (!!keys['ShiftLeft'] || !!keys['ShiftRight'] ? 4.4 : 2.6) * mag;
+        }
+      } else {
+        _vA.subVectors(tank.root.position, b.root.position); _vA.y = 0;
+        const distToTank = _vA.length();
+        const angleToTank = Math.atan2(_vA.x, _vA.z);
+        yawDiff = angleToTank - b.root.rotation.y;
+        while (yawDiff > Math.PI) yawDiff -= Math.PI * 2; while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+
+        if (b.aiActive && pilot.state !== 'CLIMB_UNIT08') {
+          b.root.rotation.y += yawDiff * Math.min(1, dt * 0.72);
+          if (distToTank > 14.5) desiredSpeed = 1.85;
+          else if (distToTank < 9.5) desiredSpeed = -0.85;
+          else desiredSpeed = 0.65;
+
+          b.attackCooldown -= dt;
+          if (b.attackCooldown <= 0 && distToTank < 28.0) {
+            b.attackCooldown = 5.2 + Math.random() * 2.5;
+            fireColossusPlasmaOrb(tank.root.position);
+          }
+        }
+      }
+
+      b.speed = THREE.MathUtils.lerp(b.speed, desiredSpeed, Math.min(1, dt * 2.5));
+      if (Math.abs(b.speed) > 0.05) {
+        b.root.position.x = THREE.MathUtils.clamp(b.root.position.x + Math.sin(b.root.rotation.y) * b.speed * dt, -ARENA_LIMIT, ARENA_LIMIT);
+        b.root.position.z = THREE.MathUtils.clamp(b.root.position.z + Math.cos(b.root.rotation.y) * b.speed * dt, -ARENA_LIMIT, ARENA_LIMIT);
+      }
+
+      const walkRatio = Math.min(1, Math.abs(b.speed) / 1.85);
+      if (walkRatio > 0.08) {
+        b.walkPhase += dt * (2.6 + Math.abs(b.speed) * 1.15);
+        const sign = Math.sin(b.walkPhase) >= 0 ? 1 : -1;
+        if (sign !== b.lastStepSign) {
+          b.lastStepSign = sign;
+          playColossusStep();
+          _vC.set(sign * 3.8, 0.14, 0.5).applyAxisAngle(_vUp, b.root.rotation.y).add(b.root.position);
+          spawnPuff(_vC, 0x9c9282, 0.95, 0.75, 0.65);
+        }
+      }
+
+      const breath = Math.sin(time * 1.15) * 0.10;
+      b.bodyPivot.position.y = b.bodyBaseY + breath + Math.abs(Math.sin(b.walkPhase)) * 0.24 * walkRatio;
+      b.shellGroup.rotation.z = Math.sin(b.walkPhase) * 0.045 * walkRatio + Math.sin(time * 0.85) * 0.015;
+      b.headPivot.rotation.y = THREE.MathUtils.clamp(yawDiff * 0.45, -0.45, 0.45) + Math.sin(time * 1.2) * 0.08;
+
+      if (b.armSweepTimer > 0) b.armSweepTimer = Math.max(0, b.armSweepTimer - dt);
+      const sweep = b.armSweepTimer > 0 ? Math.sin((b.armSweepTimer / 0.95) * Math.PI) : 0;
+      b.frontArms.forEach((fa, idx) => {
+        fa.arm.rotation.x = -sweep * 0.55 + Math.sin(time * 1.6 + idx * 1.5) * 0.08;
+        fa.fore.rotation.x = 0.85 - sweep * 0.48;
+      });
+
+      for (let i = 0; i < b.legs.length; i++) {
+        const leg = b.legs[i];
+        const ph = b.walkPhase + (leg.g === 0 ? 0 : Math.PI);
+        const swing = Math.sin(ph) * walkRatio;
+        const lift = Math.max(0, Math.cos(ph)) * walkRatio;
+        leg.hipYaw.rotation.y = swing * 0.28;
+        leg.femur.rotation.z = leg.baseFemurZ + lift * 0.34;
+        leg.tibia.rotation.z = leg.baseTibiaZ - lift * 0.24;
+      }
+    }
+
+    // =========================================================================
+    // 12. PROJÉTEIS, COLISÕES COM DANO ESTRUTURAL REAL & LOOP PRINCIPAL
+    // =========================================================================
+    function updateProjectilesAndFX(dt) {
+      const bossCenter = _vC.set(unit08.root.position.x, unit08.root.position.y + 7.2, unit08.root.position.z);
+
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.life += dt;
+        if (p.type === 'missile' || p.type === 'boss_mortar') {
+          p.vel.y -= (p.type === 'boss_mortar' ? 11.5 : 8.5) * dt;
+          p.smokeTimer -= dt;
+          if (p.smokeTimer <= 0) {
+            p.smokeTimer = 0.04;
+            spawnPuff(p.mesh.position, p.type === 'boss_mortar' ? 0xfb923c : 0xd4d4d8, p.type === 'boss_mortar' ? 0.52 : 0.38, 0.35, 0.38);
+          }
+        }
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.mesh.lookAt(_vB.copy(p.mesh.position).add(p.vel));
+
+        let hitSomething = false;
+        // Dano do C2-TANK no Colosso UNIT-08
+        if (p.type !== 'boss_mortar' && p.mesh.position.distanceTo(bossCenter) < 4.95) {
+          hitSomething = true;
+          const dmg = p.type === 'missile' ? 42 : 9;
+          unit08.hp = Math.max(0, unit08.hp - dmg);
+          unit08.hitFlashTimer = 0.14;
+          for (let k = 0; k < (p.type === 'missile' ? 6 : 2); k++) {
+            spawnPuff(p.mesh.position, k % 2 === 0 ? 0xf97316 : 0xfef08a, p.type === 'missile' ? 1.05 : 0.48, 1.4, 0.45);
+          }
+          if (unit08.hp <= 0) {
+            playTitanImpactSound(true);
+            spawnShockwaveAndDust(unit08.root.position, true);
+            unit08.hp = unit08.maxHp;
+            showToast('💥 Blindagem do Colosso UNIT-08 rompida! Recarregando escudos...');
+          }
+          updateHUD();
+        }
+
+        // Dano Estrutural Real das Bolas do Colosso UNIT-08 no C2-TANK e no Piloto!
+        const hitGround = p.mesh.position.y <= 0.12;
+        if (p.type === 'boss_mortar') {
+          const tankCenter = _vD.set(tank.root.position.x, tank.root.position.y + 1.8, tank.root.position.z);
+          const distTank = p.mesh.position.distanceTo(tankCenter);
+          const distPilot = pilot.state === 'OUTSIDE' ? p.mesh.position.distanceTo(_vA.copy(pilot.root.position).setY(0.9)) : 999;
+
+          if (distTank < 3.4 || distPilot < 1.65 || hitGround) {
+            if (distTank < 4.6) {
+              hitSomething = true;
+              const dmg = distTank < 2.8 ? 140 : 80;
+              tank.hp = Math.max(0, tank.hp - dmg);
+              tank.hitFlashTimer = 0.28;
+              tank.landCompression = Math.min(1.0, tank.landCompression + 0.55);
+              playStructuralDamageSound();
+              for (let k = 0; k < 8; k++) spawnPuff(tankCenter, k % 2 === 0 ? 0xf97316 : 0x38bdf8, 1.15, 1.8, 0.62);
+              if (!xrState.isAR) camShakeAmt = Math.max(camShakeAmt, 0.30);
+              showToast(`⚠️ Dano estrutural no C2-TANK! (-${dmg} | Integridade: ${Math.round((tank.hp / tank.maxHp) * 100)}%)`);
+              if (tank.hp <= 0) {
+                playTitanImpactSound(true);
+                spawnShockwaveAndDust(tank.root.position, true);
+                tank.hp = tank.maxHp;
+                showToast('🔧 Núcleo do C2-TANK em sobrecarga — reparo de emergência ativado!');
+              }
+              updateHUD();
+            }
+            if (distPilot < 3.4 && pilot.state === 'OUTSIDE') {
+              hitSomething = true;
+              const pDmg = distPilot < 1.8 ? 34 : 18;
+              pilot.hp = Math.max(0, pilot.hp - pDmg);
+              pilot.hitFlashTimer = 0.32;
+              pilot.regenDelay = 4.0;
+              _vA.subVectors(pilot.root.position, p.mesh.position); _vA.y = 0;
+              if (_vA.lengthSq() > 0.001) _vA.normalize();
+              pilot.vel.addScaledVector(_vA, 6.5);
+              pilot.vy = 2.6; pilot.grounded = false;
+              playStructuralDamageSound();
+              showToast(`⚠️ Piloto atingido! Escudo do traje: ${Math.round(pilot.hp)}%`);
+              if (pilot.hp <= 0) { pilot.hp = pilot.maxHp; showToast('🛡️ Escudo de emergência do traje recarregado!'); }
+              updateHUD();
+            }
+          }
+        }
+
+        if (hitSomething || hitGround || p.life >= p.maxLife) {
+          if (p.type === 'missile' || p.type === 'boss_mortar') {
+            playTitanImpactSound(false);
+            for (let k = 0; k < 6; k++) spawnPuff(p.mesh.position, k < 3 ? 0xf97316 : 0x52525b, 1.05, 1.8, 0.56);
+          }
+          worldRoot.remove(p.mesh); projectiles.splice(i, 1);
+        }
+      }
+
+      for (let i = fxPuffs.length - 1; i >= 0; i--) {
+        const fx = fxPuffs[i]; fx.life += dt; const k = fx.life / fx.maxLife;
+        fx.mesh.position.x += fx.vx * dt; fx.mesh.position.y += fx.vy * dt; fx.mesh.position.z += fx.vz * dt;
+        fx.vy *= 0.94; fx.mesh.scale.setScalar(Math.max(0.01, fx.baseScale * (1 - k * 0.85)));
+        if (k >= 1) { worldRoot.remove(fx.mesh); fx.mesh.material.dispose(); fxPuffs.splice(i, 1); }
+      }
+
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i]; sw.life += dt; const k = sw.life / sw.maxLife;
+        sw.mesh.scale.setScalar(1.0 + k * sw.maxScale);
+        sw.mesh.material.opacity = (1 - k) * 0.85;
+        if (k >= 1) { worldRoot.remove(sw.mesh); sw.mesh.material.dispose(); shockwaves.splice(i, 1); }
+      }
+    }
+
+    const clock = new THREE.Clock();
+    let screenAccum = 0;
+    updateCockpitScreens(0, false);
+    updateHUD();
+
+    function startLoop() {
+      renderer.setAnimationLoop((timestamp, frame) => {
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const time = clock.elapsedTime;
+
+        if (xrState.isAR) {
+          updateQuestControllers(frame);
+        } else {
+          if (camLerp) {
+            camera.position.lerp(camLerp.pos, Math.min(1, dt * 5.0));
+            controls.target.lerp(camLerp.target, Math.min(1, dt * 5.0));
+            if (camera.position.distanceTo(camLerp.pos) < 0.04) camLerp = null;
+          }
+          controls.update();
+          if (camShakeAmt > 0.005) {
+            camera.position.x += (Math.random() - 0.5) * camShakeAmt;
+            camera.position.y += (Math.random() - 0.5) * camShakeAmt;
+            camShakeAmt = THREE.MathUtils.lerp(camShakeAmt, 0, Math.min(1, dt * 9));
+          }
+        }
+
+        updateC2Tank(dt, time);
+        updateUnit08(dt, time);
+        updatePilot(dt, time);
+        updateProjectilesAndFX(dt);
+
+        screenAccum += dt;
+        if (screenAccum >= 0.08) {
+          screenAccum = 0;
+          updateCockpitScreens(time, pilot.state === 'SEATED');
+        }
+
+        renderer.render(scene, camera);
+      });
+    }
+
+    if (document.readyState === 'complete') startLoop();
+    else window.addEventListener('load', startLoop);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
